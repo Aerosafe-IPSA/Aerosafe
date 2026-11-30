@@ -193,10 +193,11 @@
 
 </div>
 
+<script src="api.js"></script>
 <script>
 
-// Adresse de l'API (uvicorn backend.main:app)
-const API = "http://localhost:8000";
+// Client de l'API : il envoie le jeton de connexion avec chaque requête
+const api = new ClientApi();
 
 // L'avion à afficher est dans l'adresse : fiche-avion.html?icao24=39bd24
 // Avec ?demo, la page affiche un vol fictif sans appeler l'API.
@@ -245,11 +246,10 @@ function afficherMessage(html){
 
 // ---------- Lecture des données ----------
 
+// Renvoie null si la ressource n'existe pas (404) ; sans connexion valide,
+// ClientApi renvoie vers la page de connexion
 async function lireApi(chemin){
-    const reponse = await fetch(API + chemin);
-    if (reponse.status === 404) return null;
-    if (!reponse.ok) throw new Error("Erreur " + reponse.status);
-    return reponse.json();
+    return api.appeler(chemin);
 }
 
 async function chargerDepuisApi(){
@@ -259,7 +259,7 @@ async function chargerDepuisApi(){
         lireApi("/aircraft/" + code + "/trajectory")
     ]);
 
-    // L'API des alertes n'existe pas encore : si elle ne répond pas, on n'affiche aucune alerte
+    // Si les alertes ne peuvent pas être lues, la fiche s'affiche quand même, sans alerte
     let alertes = null;
     try {
         alertes = await lireApi("/aircraft/" + code + "/alerts");
@@ -457,11 +457,16 @@ async function demarrer(){
         return;
     }
 
+    // Le mode démo n'appelle pas l'API ; sinon il faut être connecté
+    if (!modeDemo && await api.exigerConnexion() === null){
+        return;
+    }
+
     let donnees;
     try {
         donnees = modeDemo ? donneesDemo() : await chargerDepuisApi();
     } catch (erreur) {
-        afficherMessage(`Impossible de joindre l'API (${echapper(API)}). Vérifiez qu'elle est lancée.
+        afficherMessage(`Impossible de lire les données de l'API. Vérifiez qu'elle est lancée.
             <a href="?demo">Voir un exemple</a>.`);
         return;
     }

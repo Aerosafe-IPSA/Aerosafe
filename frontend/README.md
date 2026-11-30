@@ -4,6 +4,17 @@ Interface web : connexion, recherche, fiche avion et tableau de bord (carte Leaf
 
 Les pages sont servies par l'API, sous `/app`. Une fois l'API lancée (`uvicorn backend.main:app --reload`), ouvrir http://127.0.0.1:8000/ : la racine renvoie vers la page de connexion.
 
+## Les pages
+
+| Page | Accès | Données demandées à l'API |
+|---|---|---|
+| `login.html` | tout le monde | `POST /login` ; un superviseur arrive sur le dashboard, un utilisateur sur la recherche |
+| `recherche.html` | compte connecté | `GET /aircraft?q=` à chaque frappe ; le code d'un avion mène à sa fiche |
+| `fiche-avion.html?icao24=39bd24` | compte connecté | Fiche, trajet et alertes de l'avion ; `?demo` affiche un vol fictif sans appeler l'API |
+| `dashboard.html` | superviseur | `GET /stats`, `GET /alerts` et `GET /aircraft`, rechargés chaque minute |
+
+Les textes venus de l'API sont toujours placés dans la page avec `textContent` (ou échappés), jamais collés tels quels dans du HTML.
+
 ## Appeler l'API depuis une page
 
 Toutes les pages utilisent la classe `ClientApi` de `api.js`, qui envoie le jeton de connexion avec chaque requête :

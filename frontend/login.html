@@ -77,24 +77,28 @@
 
 </div>
 
+<script src="api.js"></script>
 <script>
 
-document.getElementById("loginForm").addEventListener("submit", function(event){
+const api = new ClientApi();
+
+document.getElementById("loginForm").addEventListener("submit", async function (event) {
 
     event.preventDefault();
 
-    let email = document.getElementById("email").value;
-    let password = document.getElementById("password").value;
-    let error = document.getElementById("error");
+    const email = document.getElementById("email").value;
+    const motDePasse = document.getElementById("password").value;
+    const erreur = document.getElementById("error");
 
-    if(email === "admin@aerosafe.com" && password === "admin123"){
+    // Le mot de passe est vérifié par le serveur (POST /login), jamais dans la page
+    const compte = await api.connecter(email, motDePasse);
+
+    if (compte === null) {
+        erreur.textContent = "Email ou mot de passe incorrect.";
+    } else if (compte.role === "superviseur") {
         window.location.href = "dashboard.html";
-    }
-    else if(email === "chercheur@aerosafe.com" && password === "chercheur123"){
+    } else {
         window.location.href = "recherche.html";
-    }
-    else{
-        error.textContent = "Email ou mot de passe incorrect.";
     }
 
 });
