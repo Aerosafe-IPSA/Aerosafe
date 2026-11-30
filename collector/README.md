@@ -12,12 +12,12 @@ Service qui interroge l'API OpenSky toutes les 60 secondes sur la France métrop
 ## Lancer la collecte
 
 ```bash
-docker compose up -d
+docker compose up -d db
 pip install -r requirements.txt
 python -m collector
 ```
 
-La base PostgreSQL doit tourner (`docker compose up -d`, voir le README principal). Les tables `aircraft` et `observation` sont créées automatiquement au premier lancement (modèle de données du cahier des charges V3, chapitre Conception).
+La base PostgreSQL doit tourner (`docker compose up -d db`). Pour lancer toute l'application d'un coup, collecte comprise, voir « Lancer avec Docker » dans le README principal. Les tables sont créées automatiquement au premier lancement (modèle de données du cahier des charges V3, chapitre Conception).
 
 Avec `OPENSKY_CLIENT_ID` et `OPENSKY_CLIENT_SECRET` dans `.env`, l'accès se fait en OAuth2 ; sinon en mode anonyme, au quota plus faible. Une erreur d'OpenSky (quota dépassé, API injoignable) ou de la base est journalisée, et la collecte reprend au cycle suivant.
 
