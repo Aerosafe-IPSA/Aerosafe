@@ -74,6 +74,23 @@ class ObservationTable(Base):
     time_position: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
 
 
+class AlerteTable(Base):
+    """Table ``alert`` : une anomalie détectée par le moteur de règles."""
+
+    __tablename__ = "alert"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    icao24: Mapped[str] = mapped_column(
+        String(6), ForeignKey("aircraft.icao24"), index=True
+    )
+    nom_regle: Mapped[str] = mapped_column(String(8))
+    date_heure: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    valeur_observee: Mapped[float] = mapped_column(Float)
+    seuil: Mapped[float] = mapped_column(Float)
+    message: Mapped[str] = mapped_column(String(200))
+    statut: Mapped[str] = mapped_column(String(16), default="en cours")
+
+
 class BaseDeDonnees:
     """Connexion à la base AeroSafe : PostgreSQL en production, SQLite pour les tests."""
 
