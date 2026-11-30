@@ -16,6 +16,10 @@
             text-align:center;
         }
 
+        .barre{
+            text-align:right;
+        }
+
         input{
             width:100%;
             padding:12px;
@@ -48,93 +52,98 @@
 </head>
 <body>
 
+<p class="barre">
+    <span id="compte"></span> ·
+    <a href="#" id="deconnexion">Déconnexion</a>
+</p>
+
 <h1>Recherche d'avions AeroSafe</h1>
 
 <input
     type="text"
     id="searchInput"
-    placeholder="Rechercher un avion..."
+    placeholder="Code ICAO24 ou indicatif (exemple : afr)"
 >
+
+<p id="message"></p>
 
 <table>
     <thead>
         <tr>
-            <th>Code</th>
+            <th>Code ICAO24</th>
             <th>Indicatif</th>
+            <th>Pays</th>
             <th>Statut</th>
+            <th>Altitude</th>
         </tr>
     </thead>
     <tbody id="resultats">
     </tbody>
 </table>
 
+<script src="api.js"></script>
 <script>
 
-const avions = [
-{
-    code:"AF001",
-    indicatif:"AIRFRANCE001",
-    statut:"En vol"
-},
-{
-    code:"BA202",
-    indicatif:"BRITISH202",
-    statut:"Au sol"
-},
-{
-    code:"LH303",
-    indicatif:"LUFTHANSA303",
-    statut:"Maintenance"
-},
-{
-    code:"IB404",
-    indicatif:"IBERIA404",
-    statut:"En vol"
-}
-];
+const api = new ClientApi();
 
-function afficherResultats(liste){
+function afficherResultats(liste) {
 
     const tbody = document.getElementById("resultats");
-    tbody.innerHTML = "";
+    tbody.textContent = "";
 
-    liste.forEach(avion => {
+    liste.forEach(function (avion) {
 
-        tbody.innerHTML += `
-            <tr>
-                <td>${avion.code}</td>
-                <td>${avion.indicatif}</td>
-                <td>${avion.statut}</td>
-            </tr>
-        `;
+        const ligne = tbody.insertRow();
+
+        // Le code mène à la fiche de l'avion
+        const lien = document.createElement("a");
+        lien.href = "fiche-avion.html?icao24=" + avion.icao24;
+        lien.textContent = avion.icao24;
+        ligne.insertCell().appendChild(lien);
+
+        ligne.insertCell().textContent = avion.callsign || "—";
+        ligne.insertCell().textContent = avion.pays_origine || "—";
+        ligne.insertCell().textContent = avion.statut;
+        ligne.insertCell().textContent =
+            avion.altitude === null ? "—" : Math.round(avion.altitude) + " m";
 
     });
 
+    document.getElementById("message").textContent =
+        liste.length === 0 ? "Aucun avion trouvé." : liste.length + " avion(s) trouvé(s).";
+
 }
 
-afficherResultats(avions);
+async function rechercher() {
 
-document
-.getElementById("searchInput")
-.addEventListener("keyup", function(){
+    const texte = document.getElementById("searchInput").value;
+    const liste = await api.appeler("/aircraft?q=" + encodeURIComponent(texte));
 
-    const recherche =
-    this.value.toLowerCase();
+    if (liste !== null) {
+        afficherResultats(liste);
+    }
 
-    const resultat =
-    avions.filter(avion =>
+}
 
-        avion.code.toLowerCase().includes(recherche)
-        ||
-        avion.indicatif.toLowerCase().includes(recherche)
-        ||
-        avion.statut.toLowerCase().includes(recherche)
+async function demarrer() {
 
-    );
+    // Sans connexion valide, on est renvoyé vers login.html
+    const compte = await api.exigerConnexion();
+    if (compte === null) {
+        return;
+    }
 
-    afficherResultats(resultat);
+    document.getElementById("compte").textContent = compte.email;
+    document.getElementById("deconnexion").addEventListener("click", function () {
+        api.deconnecter();
+    });
+    document.getElementById("searchInput").addEventListener("keyup", rechercher);
 
-});
+    rechercher();
+
+}
+
+demarrer();
 
 </script>
 
