@@ -32,7 +32,28 @@ cp .env.example .env
 ```bash
 docker compose up -d
 ```
+## Lancer avec Docker
 
+Une seule commande démarre la base, l'API (qui sert aussi l'interface) et le collecteur.
+
+1. Copier `.env.example` en `.env` (sous PowerShell : `copy .env.example .env`), puis remplir les mots de passe, les identifiants OpenSky et `JWT_SECRET`.
+2. Lancer l'application :
+
+```bash
+docker compose up --build -d
+docker compose ps
+docker compose logs collector
+```
+
+3. Créer un compte (le mot de passe est demandé ensuite, sans s'afficher) :
+
+```bash
+docker compose exec api python -m backend.creer_compte superviseur@aerosafe.fr superviseur
+```
+
+4. Ouvrir http://localhost:8000/ (la documentation de l'API est sur http://localhost:8000/docs).
+
+Pour tout arrêter : `docker compose down` (les données sont conservées).
 ## Lancer la collecte et l'API
 
 Une fois la base démarrée :
