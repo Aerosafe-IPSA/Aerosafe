@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AeroSafe - Recherche</title>
+    <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
     <link rel="stylesheet" href="aerosafe.css?v=1.2.0">
 </head>
 <body>
@@ -13,7 +14,7 @@
     <div class="entete">
         <div>
             <h1>Rechercher un avion</h1>
-            <p class="intro">Par son code ICAO24 ou son indicatif. Sans texte, les avions vus le plus récemment s'affichent.</p>
+            <p class="intro">Par son code ICAO24 ou son indicatif. Sans texte, les avions vus le plus récemment s'affichent, sur la carte et dans la liste.</p>
         </div>
     </div>
 
@@ -24,6 +25,25 @@
             <input type="search" class="grand" id="searchInput" aria-label="Code ICAO24 ou indicatif"
                    placeholder="Code ICAO24 ou indicatif, par exemple afr">
         </div>
+    </section>
+
+    <section class="panneau chiffres" aria-label="Avions affichés, par statut">
+        <div><b id="nombreAffiches">—</b><span>avions affichés</span></div>
+        <div><b id="nombreEnVol">—</b><span>en vol</span></div>
+        <div><b id="nombreAuSol">—</b><span>au sol</span></div>
+        <div><b id="nombrePerdus">—</b><span>contact perdu</span></div>
+    </section>
+
+    <section class="panneau">
+        <div class="titre">
+            <h2>Carte</h2>
+            <div class="legende">
+                <span class="pastille vol">En vol</span>
+                <span class="pastille sol">Au sol</span>
+                <span class="pastille perdu">Contact perdu</span>
+            </div>
+        </div>
+        <div id="map" class="carte"></div>
     </section>
 
     <section class="panneau">
@@ -56,11 +76,12 @@
 
 </main>
 
+<script src="vendor/leaflet/leaflet.js"></script>
 <script src="api.js?v=1.2.0"></script>
 <script src="interface.js?v=1.2.0"></script>
 <script>
 
-/** Page de recherche : interroge l'API à chaque frappe et filtre par statut. */
+/** Page de recherche : interroge l'API à chaque frappe, filtre par statut, liste et carte. */
 class PageRecherche {
 
     constructor() {
@@ -69,6 +90,10 @@ class PageRecherche {
         this.avions = [];
         this.statut = "";
         this.numeroRecherche = 0;
+        this.couleurs = { "En vol": "#1d7a55", "Au sol": "#9aa7b6", "Contact perdu": "#c0342b" };
+        this.vueFrance = { centre: [46.6, 2.4], zoom: 5 };
+        this.carte = null;
+        this.marqueurs = null;
     }
 
     async demarrer() {
@@ -78,12 +103,27 @@ class PageRecherche {
             return;
         }
 
+        this.preparerCarte();
         document.getElementById("searchInput").addEventListener("input", () => this.rechercher());
         document.querySelectorAll("#statuts button").forEach((bouton) => {
             bouton.addEventListener("click", () => this.choisirStatut(bouton));
         });
 
         this.rechercher();
+
+    }
+
+    preparerCarte() {
+
+        // Sans zoom à la molette, faire défiler la page ne dézoome pas la carte
+        this.carte = L.map("map", { scrollWheelZoom: false })
+            .setView(this.vueFrance.centre, this.vueFrance.zoom);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            attribution: "© OpenStreetMap"
+        }).addTo(this.carte);
+
+        // Les points sont dans un groupe, pour les effacer à chaque recherche
+        this.marqueurs = L.layerGroup().addTo(this.carte);
 
     }
 
@@ -147,6 +187,58 @@ class PageRecherche {
             liste.length === 0 ? "Aucun avion trouvé"
             : liste.length === 1 ? "1 avion trouvé"
             : liste.length + " avions trouvés";
+
+        this.afficherChiffres();
+        this.afficherCarte(liste);
+
+    }
+
+    /** Les chiffres comptent tous les avions de la recherche, quel que soit le filtre de statut. */
+    afficherChiffres() {
+
+        const compter = (statut) => this.avions.filter((avion) => avion.statut === statut).length;
+        document.getElementById("nombreAffiches").textContent = Format.nombre(this.avions.length);
+        document.getElementById("nombreEnVol").textContent = Format.nombre(compter("En vol"));
+        document.getElementById("nombreAuSol").textContent = Format.nombre(compter("Au sol"));
+        document.getElementById("nombrePerdus").textContent = Format.nombre(compter("Contact perdu"));
+
+    }
+
+    afficherCarte(liste) {
+
+        this.marqueurs.clearLayers();
+        const points = [];
+
+        liste.forEach((avion) => {
+
+            if (avion.latitude === null || avion.longitude === null) {
+                return;
+            }
+            points.push([avion.latitude, avion.longitude]);
+
+            // Le contenu de la bulle est créé avec textContent, jamais avec du HTML collé
+            const bulle = document.createElement("div");
+            bulle.appendChild(Etiquette.lienAvion(avion.icao24, avion.callsign));
+            bulle.appendChild(document.createElement("br"));
+            bulle.append(avion.statut + (avion.altitude === null ? "" : ", " + Format.nombre(avion.altitude, "m")));
+
+            L.circleMarker([avion.latitude, avion.longitude], {
+                radius: 5,
+                weight: 1,
+                color: "white",
+                fillColor: this.couleurs[avion.statut] || "#9aa7b6",
+                fillOpacity: 0.95
+            }).addTo(this.marqueurs).bindPopup(bulle);
+
+        });
+
+        // Avec un texte de recherche, la carte se cadre sur les avions trouvés ; sinon elle montre la France
+        const texte = document.getElementById("searchInput").value.trim();
+        if (texte !== "" && points.length > 0) {
+            this.carte.fitBounds(points, { padding: [40, 40], maxZoom: 9 });
+        } else {
+            this.carte.setView(this.vueFrance.centre, this.vueFrance.zoom);
+        }
 
     }
 
