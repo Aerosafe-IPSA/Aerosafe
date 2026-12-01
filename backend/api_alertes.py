@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from typing import Optional
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, HTTPException, Query
 
 from backend.depot_alertes import DepotAlertes
-from backend.schemas_alertes import AlerteVue, Statistiques
+from backend.schemas_alertes import AlerteVue, PatchStatut, Statistiques
 
 
 class ApiAlertes:
@@ -41,6 +41,13 @@ class ApiAlertes:
             response_model=Statistiques,
             summary="Chiffres du tableau de bord",
         )
+        self._routeur.add_api_route(
+            "/alerts/{alerte_id}",
+            self.traiter,
+            methods=["PATCH"],
+            response_model=AlerteVue,
+            summary="Changer le statut d'une alerte (traite / ignore)",
+        )
         self._routeur_aeronef = APIRouter(tags=["Alertes"])
         self._routeur_aeronef.add_api_route(
             "/aircraft/{icao24}/alerts",
@@ -63,12 +70,19 @@ class ApiAlertes:
     def alertes(
         self,
         limite: int = Query(50, ge=1, le=200, description="Nombre maximal d'alertes"),
-        icao24: Optional[str] = Query(
-            None, description="Pour ne garder que les alertes d'un aéronef"
-        ),
+        icao24: Optional[str] = Query(None, description="Pour ne garder que les alertes d'un aéronef"),
+        nom_regle: Optional[str] = Query(None, description="Filtrer par règle (R1–R5)"),
+        statut: Optional[str] = Query(None, description="Filtrer par statut"),
     ) -> list[AlerteVue]:
         """Renvoie les alertes, de la plus récente à la plus ancienne."""
-        return self._depot.lister(icao24, limite)
+        return self._depot.lister(icao24, limite, nom_regle=nom_regle, statut=statut)
+
+    def traiter(self, alerte_id: int, body: PatchStatut) -> AlerteVue:
+        """Change le statut d'une alerte, ou renvoie 404 si l'id est inconnu."""
+        alerte = self._depot.mettre_a_jour_statut(alerte_id, body.statut)
+        if alerte is None:
+            raise HTTPException(status_code=404, detail="Alerte inconnue")
+        return alerte
 
     def statistiques(self) -> Statistiques:
         """Renvoie le nombre d'aéronefs suivis et d'alertes, au total et par règle."""

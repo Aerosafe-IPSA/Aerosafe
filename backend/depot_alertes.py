@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from sqlalchemy import func, insert, select
+from sqlalchemy import func, insert, select, update
 from sqlalchemy.engine import Connection
 
 from backend.bdd import AircraftTable, AlerteTable, BaseDeDonnees
@@ -83,12 +83,56 @@ class DepotAlertes:
                 nouvelles += 1
         return nouvelles
 
-    def lister(self, icao24: str | None = None, limite: int = 50) -> list[AlerteVue]:
+    def mettre_a_jour_statut(self, alerte_id: int, statut: str) -> AlerteVue | None:
+        """Change le statut d'une alerte. Renvoie None si l'id est inconnu."""
+        with self._moteur.begin() as connexion:
+            resultat = connexion.execute(
+                update(AlerteTable)
+                .where(AlerteTable.id == alerte_id)
+                .values(statut=statut)
+            )
+            if resultat.rowcount == 0:
+                return None
+        return self.lister_par_id(alerte_id)
+
+    def lister_par_id(self, alerte_id: int) -> AlerteVue | None:
+        """Renvoie une alerte par son identifiant."""
+        requete = (
+            select(AlerteTable, AircraftTable.callsign)
+            .outerjoin(AircraftTable, AircraftTable.icao24 == AlerteTable.icao24)
+            .where(AlerteTable.id == alerte_id)
+        )
+        with self._moteur.connect() as connexion:
+            ligne = connexion.execute(requete).first()
+        if ligne is None:
+            return None
+        return AlerteVue(
+            id=ligne.id,
+            icao24=ligne.icao24,
+            callsign=ligne.callsign,
+            nom_regle=ligne.nom_regle,
+            date_heure=ligne.date_heure,
+            valeur_observee=ligne.valeur_observee,
+            seuil=ligne.seuil,
+            message=ligne.message,
+            statut=ligne.statut,
+            gravite=ligne.gravite,
+        )
+
+    def lister(
+        self,
+        icao24: str | None = None,
+        limite: int = 50,
+        nom_regle: str | None = None,
+        statut: str | None = None,
+    ) -> list[AlerteVue]:
         """Renvoie les alertes, de la plus récente à la plus ancienne.
 
         Args:
             icao24: pour ne garder que les alertes d'un aéronef (casse ignorée).
             limite: nombre maximal d'alertes.
+            nom_regle: pour ne garder que les alertes d'une règle donnée.
+            statut: pour filtrer par statut (ex. ``en cours``, ``traite``).
 
         Returns:
             Les alertes, avec l'indicatif de l'aéronef concerné.
@@ -101,10 +145,15 @@ class DepotAlertes:
         )
         if icao24:
             requete = requete.where(AlerteTable.icao24 == icao24.strip().lower())
+        if nom_regle:
+            requete = requete.where(AlerteTable.nom_regle == nom_regle.upper())
+        if statut:
+            requete = requete.where(AlerteTable.statut == statut)
         with self._moteur.connect() as connexion:
             lignes = connexion.execute(requete).all()
         return [
             AlerteVue(
+                id=ligne.id,
                 icao24=ligne.icao24,
                 callsign=ligne.callsign,
                 nom_regle=ligne.nom_regle,
