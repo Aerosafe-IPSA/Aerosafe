@@ -10,9 +10,9 @@ from collector.modeles import Aeronef
 class R2PositionAncienne(Regle):
     """Règle R2 : position GPS non mise à jour depuis plus de 10 minutes."""
 
-    def __init__(self, seuil: float = 600.0) -> None:
+    def __init__(self, seuil: float = 600.0, gravite: str = "warning") -> None:
         """Crée la règle avec son seuil en secondes."""
-        super().__init__("R2", seuil)
+        super().__init__("R2", seuil, gravite)
 
     def evaluer(self, aeronef: Aeronef) -> Alerte | None:
         """Renvoie une alerte si la position GPS n'a pas été mise à jour depuis trop longtemps."""

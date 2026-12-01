@@ -89,6 +89,7 @@ class AlerteTable(Base):
     seuil: Mapped[float] = mapped_column(Float)
     message: Mapped[str] = mapped_column(String(200))
     statut: Mapped[str] = mapped_column(String(16), default="en cours")
+    gravite: Mapped[str] = mapped_column(String(16), default="warning")
 
 
 class BaseDeDonnees:

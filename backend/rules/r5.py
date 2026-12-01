@@ -13,9 +13,9 @@ INTERVALLE_MAX = 90.0
 class R5ChangementCap(Regle):
     """Règle R5 : écart de cap entre les deux dernières observations dépasse 45°."""
 
-    def __init__(self, seuil: float = 45.0) -> None:
+    def __init__(self, seuil: float = 45.0, gravite: str = "warning") -> None:
         """Crée la règle avec son seuil en degrés."""
-        super().__init__("R5", seuil)
+        super().__init__("R5", seuil, gravite)
 
     def evaluer(self, aeronef: Aeronef) -> Alerte | None:
         """Renvoie une alerte si le changement de cap dépasse le seuil."""
