@@ -1,212 +1,319 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Dashboard AeroSafe</title>
-
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-
-<style>
-body{
-    font-family: Arial, sans-serif;
-    background:#f4f4f4;
-    margin:20px;
-}
-
-h1{
-    text-align:center;
-}
-
-.barre{
-    text-align:right;
-}
-
-.stats{
-    display:flex;
-    gap:20px;
-    margin-bottom:20px;
-}
-
-.card{
-    flex:1;
-    background:white;
-    padding:20px;
-    border-radius:10px;
-    text-align:center;
-    box-shadow:0 0 8px rgba(0,0,0,0.1);
-}
-
-table{
-    width:100%;
-    border-collapse:collapse;
-    background:white;
-    margin-top:20px;
-}
-
-th, td{
-    border:1px solid #ddd;
-    padding:10px;
-    text-align:left;
-}
-
-th{
-    background:#0078d4;
-    color:white;
-}
-
-#map{
-    height:400px;
-    margin-top:20px;
-    border-radius:10px;
-}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AeroSafe - Tableau de bord</title>
+    <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+    <link rel="stylesheet" href="aerosafe.css?v=1.2.0">
 </head>
 <body>
 
-<p class="barre">
-    <span id="compte"></span> ·
-    <a href="recherche.html">Recherche</a> ·
-    <a href="#" id="deconnexion">Déconnexion</a>
-</p>
+<main>
 
-<h1>Dashboard Superviseur AeroSafe</h1>
-
-<div class="stats">
-    <div class="card">
-        <h2 id="nombreAvions">—</h2>
-        <p>Avions suivis</p>
+    <div class="entete">
+        <div>
+            <h1>Tableau de bord</h1>
+            <p class="intro">L'état de la surveillance, mis à jour chaque minute.</p>
+        </div>
     </div>
-    <div class="card">
-        <h2 id="nombreAlertes">—</h2>
-        <p>Alertes</p>
+
+    <p id="annonce" class="annonce cache" role="status"></p>
+
+    <section class="panneau chiffres" aria-label="Chiffres clés">
+        <div><b id="nombreAvions">—</b><span>avions suivis</span></div>
+        <div class="attention"><b id="alertesEnCours">—</b><span>alertes en cours</span></div>
+        <div><b id="alertesTraitees">—</b><span>alertes traitées</span></div>
+        <div><b id="nombreAlertes">—</b><span>alertes au total</span></div>
+    </section>
+
+    <div class="deux-colonnes">
+
+        <section class="panneau">
+            <div class="titre">
+                <h2>Alertes par règle</h2>
+                <a href="regles.html" class="discret">Régler les seuils</a>
+            </div>
+            <div class="corps">
+                <ul class="barres" id="parRegle"></ul>
+                <p class="discret cache" id="aucuneAlerte">Aucune alerte enregistrée pour l'instant.</p>
+            </div>
+        </section>
+
+        <section class="panneau">
+            <div class="titre">
+                <h2>Analyse par IA</h2>
+                <button type="button" class="bouton petit" id="lancerIA">Lancer l'analyse</button>
+            </div>
+            <div class="corps">
+                <p class="discret" style="margin-top:0">
+                    Le modèle apprend, dans l'historique, à quoi ressemble un vol ordinaire, puis signale
+                    les observations qui s'en écartent. Elles deviennent des alertes «&nbsp;IA&nbsp;».
+                </p>
+                <p id="iaVide" class="cache">Aucune analyse n'a encore été lancée.</p>
+                <div id="iaBilan" class="cache">
+                    <div class="chiffres petits">
+                        <div><b id="iaAccord">—</b><span>d'accord avec les règles</span></div>
+                        <div><b id="iaSeule">—</b><span>écarts vus par l'IA seule</span></div>
+                        <div><b id="iaRetrouvee">—</b><span>des dépassements retrouvés</span></div>
+                    </div>
+                    <p class="discret" id="iaDetail" style="margin-bottom:0"></p>
+                    <p style="margin-bottom:0"><a href="alertes.html?regle=IA">Voir les alertes de l'IA</a></p>
+                </div>
+            </div>
+        </section>
+
     </div>
-    <div class="card">
-        <h2 id="detailRegles" style="font-size:16px">—</h2>
-        <p>Alertes par règle</p>
-    </div>
-</div>
 
-<h2>Dernières alertes</h2>
+    <section class="panneau">
+        <div class="titre">
+            <h2>Carte des avions</h2>
+            <div class="legende">
+                <span class="pastille vol">En vol</span>
+                <span class="pastille sol">Au sol</span>
+                <span class="pastille perdu">Contact perdu</span>
+            </div>
+        </div>
+        <div id="map" class="carte"></div>
+    </section>
 
-<table>
-<thead>
-<tr>
-<th>Date (UTC)</th>
-<th>Avion</th>
-<th>Règle</th>
-<th>Explication</th>
-<th>Statut</th>
-</tr>
-</thead>
-<tbody id="alertes">
-</tbody>
-</table>
+    <section class="panneau">
+        <div class="titre">
+            <h2>Dernières alertes</h2>
+            <a href="alertes.html">Toutes les alertes</a>
+        </div>
+        <div class="defilement">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Avion</th>
+                        <th>Règle</th>
+                        <th>Gravité</th>
+                        <th>Explication</th>
+                        <th>Statut</th>
+                    </tr>
+                </thead>
+                <tbody id="alertes">
+                </tbody>
+            </table>
+        </div>
+    </section>
 
-<h2>Carte des avions</h2>
+</main>
 
-<div id="map"></div>
-
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="api.js?v=1.1.0"></script>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="api.js?v=1.2.0"></script>
+<script src="interface.js?v=1.2.0"></script>
 <script>
 
-const api = new ClientApi();
+/** Tableau de bord du superviseur : chiffres, alertes par règle, analyse par IA, carte. */
+class PageDashboard {
 
-const carte = L.map("map").setView([46.6, 2.4], 5);
-L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    attribution: "© OpenStreetMap"
-}).addTo(carte);
-
-// Les marqueurs sont dans un groupe, pour les effacer à chaque mise à jour
-const marqueurs = L.layerGroup().addTo(carte);
-
-function afficherChiffres(stats) {
-
-    document.getElementById("nombreAvions").textContent = stats.aeronefs_suivis;
-    document.getElementById("nombreAlertes").textContent = stats.alertes;
-
-    const morceaux = [];
-    for (const regle in stats.alertes_par_regle) {
-        morceaux.push(regle + " : " + stats.alertes_par_regle[regle]);
+    constructor() {
+        this.api = new ClientApi();
+        this.page = new PageAeroSafe(this.api, "dashboard", "superviseur");
+        this.couleurs = { "En vol": "#1d7a55", "Au sol": "#9aa7b6", "Contact perdu": "#c0342b" };
+        this.carte = null;
+        this.marqueurs = null;
     }
-    document.getElementById("detailRegles").textContent = morceaux.join("  ·  ");
 
-}
+    async demarrer() {
 
-function afficherAlertes(alertes) {
-
-    const tbody = document.getElementById("alertes");
-    tbody.textContent = "";
-
-    alertes.forEach(function (alerte) {
-
-        const ligne = tbody.insertRow();
-        ligne.insertCell().textContent = alerte.date_heure.slice(0, 16).replace("T", " ");
-
-        const lien = document.createElement("a");
-        lien.href = "fiche-avion.html?icao24=" + alerte.icao24;
-        lien.textContent = alerte.callsign || alerte.icao24;
-        ligne.insertCell().appendChild(lien);
-
-        ligne.insertCell().textContent = alerte.nom_regle;
-        ligne.insertCell().textContent = alerte.message;
-        ligne.insertCell().textContent = alerte.statut;
-
-    });
-
-}
-
-function afficherAvions(avions) {
-
-    marqueurs.clearLayers();
-
-    avions.forEach(function (avion) {
-
-        if (avion.latitude === null || avion.longitude === null) {
+        // Page réservée au superviseur : un autre compte est renvoyé vers la recherche
+        if (await this.page.ouvrir() === null) {
             return;
         }
 
-        // Le contenu de la bulle est créé avec textContent, jamais avec du HTML collé
-        const lien = document.createElement("a");
-        lien.href = "fiche-avion.html?icao24=" + avion.icao24;
-        lien.textContent = (avion.callsign || avion.icao24) + " — " + avion.statut;
+        this.preparerCarte();
+        document.getElementById("lancerIA").addEventListener("click", () => this.lancerAnalyse());
 
-        L.marker([avion.latitude, avion.longitude]).addTo(marqueurs).bindPopup(lien);
+        await this.mettreAJour();
+        await this.afficherAnalyse();
 
-    });
+        // Les données changent à chaque collecte : on recharge toutes les minutes
+        setInterval(() => this.mettreAJour(), 60000);
 
-}
-
-async function mettreAJour() {
-
-    afficherChiffres(await api.appeler("/stats"));
-    afficherAlertes(await api.appeler("/alerts?limite=20"));
-    afficherAvions(await api.appeler("/aircraft?limite=200"));
-
-}
-
-async function demarrer() {
-
-    // Page réservée au superviseur : un autre compte est renvoyé vers la recherche
-    const compte = await api.exigerConnexion("superviseur");
-    if (compte === null) {
-        return;
     }
 
-    document.getElementById("compte").textContent = compte.email;
-    document.getElementById("deconnexion").addEventListener("click", function () {
-        api.deconnecter();
-    });
+    preparerCarte() {
 
-    await mettreAJour();
+        // Sans zoom à la molette, faire défiler la page ne dézoome pas la carte
+        this.carte = L.map("map", { scrollWheelZoom: false }).setView([46.6, 2.4], 5);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            attribution: "© OpenStreetMap"
+        }).addTo(this.carte);
 
-    // Les données changent à chaque collecte : on recharge toutes les minutes
-    setInterval(mettreAJour, 60000);
+        // Les marqueurs sont dans un groupe, pour les effacer à chaque mise à jour
+        this.marqueurs = L.layerGroup().addTo(this.carte);
+
+    }
+
+    async mettreAJour() {
+
+        try {
+            this.afficherChiffres(await this.api.appeler("/stats"));
+            this.afficherAlertes(await this.api.appeler("/alerts?limite=10"));
+            this.afficherAvions(await this.api.appeler("/aircraft?limite=200"));
+        } catch (erreur) {
+            this.page.annoncer(PageAeroSafe.messageErreur(erreur), "erreur");
+        }
+
+    }
+
+    afficherChiffres(stats) {
+
+        if (stats === null) {
+            return;
+        }
+
+        document.getElementById("nombreAvions").textContent = Format.nombre(stats.aeronefs_suivis);
+        document.getElementById("nombreAlertes").textContent = Format.nombre(stats.alertes);
+        document.getElementById("alertesEnCours").textContent = Format.nombre(stats.alertes_en_cours);
+        document.getElementById("alertesTraitees").textContent =
+            Format.nombre(stats.alertes - stats.alertes_en_cours);
+
+        const liste = document.getElementById("parRegle");
+        liste.textContent = "";
+        // Les règles dans l'ordre, l'IA en dernier
+        const codes = Object.keys(stats.alertes_par_regle).sort(
+            (a, b) => (a === "IA") - (b === "IA") || a.localeCompare(b));
+        const maximum = Math.max(1, ...codes.map((code) => stats.alertes_par_regle[code]));
+
+        codes.forEach((code) => {
+            const total = stats.alertes_par_regle[code];
+            const lien = document.createElement("a");
+            lien.href = "alertes.html?regle=" + encodeURIComponent(code);
+            lien.appendChild(Etiquette.regle(code));
+            const piste = Etiquette.creer("", "piste");
+            const valeur = Etiquette.creer("", "valeur");
+            valeur.style.width = (100 * total / maximum) + "%";
+            piste.appendChild(valeur);
+            lien.appendChild(piste);
+            lien.appendChild(Etiquette.creer(Format.nombre(total), "total"));
+            const element = document.createElement("li");
+            element.className = code === "IA" ? "ia" : "";
+            element.appendChild(lien);
+            liste.appendChild(element);
+        });
+
+        document.getElementById("aucuneAlerte").classList.toggle("cache", codes.length > 0);
+
+    }
+
+    afficherAlertes(alertes) {
+
+        if (alertes === null) {
+            return;
+        }
+
+        const tbody = document.getElementById("alertes");
+        tbody.textContent = "";
+
+        alertes.forEach((alerte) => {
+            const ligne = tbody.insertRow();
+            ligne.insertCell().textContent = Format.dateHeure(alerte.date_heure);
+            ligne.insertCell().appendChild(Etiquette.lienAvion(alerte.icao24, alerte.callsign));
+            ligne.insertCell().appendChild(Etiquette.regle(alerte.nom_regle));
+            ligne.insertCell().appendChild(Etiquette.gravite(alerte.gravite));
+            ligne.insertCell().textContent = alerte.message;
+            ligne.insertCell().appendChild(Etiquette.statutAlerte(alerte.statut));
+        });
+
+        if (alertes.length === 0) {
+            const cellule = tbody.insertRow().insertCell();
+            cellule.colSpan = 6;
+            cellule.className = "vide";
+            cellule.textContent = "Aucune alerte pour l'instant. Elles apparaissent ici dès qu'une règle se déclenche.";
+        }
+
+    }
+
+    afficherAvions(avions) {
+
+        if (avions === null) {
+            return;
+        }
+
+        this.marqueurs.clearLayers();
+
+        avions.forEach((avion) => {
+
+            if (avion.latitude === null || avion.longitude === null) {
+                return;
+            }
+
+            // Le contenu de la bulle est créé avec textContent, jamais avec du HTML collé
+            const bulle = document.createElement("div");
+            bulle.appendChild(Etiquette.lienAvion(avion.icao24, avion.callsign));
+            bulle.appendChild(document.createElement("br"));
+            bulle.append(avion.statut + (avion.altitude === null ? "" : ", " + Format.nombre(avion.altitude, "m")));
+
+            L.circleMarker([avion.latitude, avion.longitude], {
+                radius: 5,
+                weight: 1,
+                color: "white",
+                fillColor: this.couleurs[avion.statut] || "#9aa7b6",
+                fillOpacity: 0.95
+            }).addTo(this.marqueurs).bindPopup(bulle);
+
+        });
+
+    }
+
+    async afficherAnalyse() {
+
+        let analyse = null;
+        try {
+            analyse = await this.api.appeler("/ia");
+        } catch (erreur) {
+            this.page.annoncer(PageAeroSafe.messageErreur(erreur), "erreur");
+            return;
+        }
+
+        document.getElementById("iaVide").classList.toggle("cache", analyse !== null);
+        document.getElementById("iaBilan").classList.toggle("cache", analyse === null);
+        if (analyse === null) {
+            return;
+        }
+
+        document.getElementById("iaAccord").textContent = Format.pourcentage(analyse.taux_accord);
+        document.getElementById("iaSeule").textContent = Format.nombre(analyse.ia_seule);
+        document.getElementById("iaRetrouvee").textContent = Format.pourcentage(analyse.part_des_regles_retrouvee);
+        document.getElementById("iaDetail").textContent =
+            "Dernière analyse le " + Format.dateHeure(analyse.date_heure) + ", sur "
+            + Format.nombre(analyse.observations) + " observations.";
+
+    }
+
+    async lancerAnalyse() {
+
+        const bouton = document.getElementById("lancerIA");
+        bouton.disabled = true;
+        bouton.textContent = "Analyse en cours…";
+
+        try {
+            const analyse = await this.api.envoyer("POST", "/ia/analyse");
+            if (analyse !== null) {
+                const ajout = analyse.alertes_creees === 0 ? "aucune nouvelle alerte"
+                    : analyse.alertes_creees === 1 ? "1 alerte ajoutée"
+                    : Format.nombre(analyse.alertes_creees) + " alertes ajoutées";
+                await this.afficherAnalyse();
+                await this.mettreAJour();
+                this.page.annoncer("Analyse terminée : " + ajout + ".", "succes");
+            }
+        } catch (erreur) {
+            this.page.annoncer(PageAeroSafe.messageErreur(erreur), "erreur");
+        }
+
+        bouton.disabled = false;
+        bouton.textContent = "Lancer l'analyse";
+
+    }
 
 }
 
-demarrer();
+new PageDashboard().demarrer();
 
 </script>
 

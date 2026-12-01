@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AeroSafe - Comptes</title>
+    <link rel="stylesheet" href="aerosafe.css?v=1.2.0">
+</head>
+<body>
+
+<main>
+
+    <div class="entete">
+        <div>
+            <h1>Comptes</h1>
+            <p class="intro">L'inscription crée toujours un compte utilisateur. C'est ici qu'un superviseur en nomme un autre ; le nouveau rôle s'applique à la prochaine connexion du compte.</p>
+        </div>
+    </div>
+
+    <p id="annonce" class="annonce cache" role="status"></p>
+
+    <section class="panneau">
+        <div class="titre">
+            <h2 id="compteur">Lecture des comptes…</h2>
+        </div>
+        <div class="defilement">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Adresse e-mail</th>
+                        <th>Rôle</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="comptes">
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</main>
+
+<script src="api.js?v=1.2.0"></script>
+<script src="interface.js?v=1.2.0"></script>
+<script>
+
+/** Page des comptes : le superviseur voit les comptes et change leur rôle. */
+class PageComptes {
+
+    constructor() {
+        this.api = new ClientApi();
+        this.page = new PageAeroSafe(this.api, "comptes", "superviseur");
+        this.moi = null;
+    }
+
+    async demarrer() {
+
+        this.moi = await this.page.ouvrir();
+        if (this.moi === null) {
+            return;
+        }
+
+        try {
+            const comptes = await this.api.appeler("/users") || [];
+            const tbody = document.getElementById("comptes");
+            comptes.forEach((compte) => this.remplirLigne(tbody.insertRow(), compte));
+            document.getElementById("compteur").textContent =
+                comptes.length === 1 ? "1 compte" : comptes.length + " comptes";
+        } catch (erreur) {
+            this.page.annoncer(PageAeroSafe.messageErreur(erreur), "erreur");
+        }
+
+    }
+
+    remplirLigne(ligne, compte) {
+
+        const superviseur = compte.role === "superviseur";
+
+        ligne.textContent = "";
+        ligne.insertCell().textContent = compte.email;
+        ligne.insertCell().textContent = superviseur ? "Superviseur" : "Utilisateur";
+
+        const action = ligne.insertCell();
+        if (compte.email === this.moi.email) {
+            action.className = "discret";
+            action.textContent = "Votre compte";
+            return;
+        }
+
+        const bouton = document.createElement("button");
+        bouton.type = "button";
+        bouton.className = "bouton petit second";
+        bouton.textContent = superviseur ? "Repasser utilisateur" : "Nommer superviseur";
+        bouton.addEventListener("click", () =>
+            this.changerRole(ligne, compte, superviseur ? "utilisateur" : "superviseur"));
+        action.appendChild(bouton);
+
+    }
+
+    async changerRole(ligne, compte, role) {
+
+        try {
+            const adresse = encodeURIComponent(compte.email);
+            const modifie = await this.api.envoyer("PATCH", "/users/" + adresse, { role: role });
+            if (modifie !== null) {
+                this.remplirLigne(ligne, modifie);
+                this.page.annoncer(modifie.email + " est maintenant " + modifie.role + ".", "succes");
+            }
+        } catch (erreur) {
+            this.page.annoncer(PageAeroSafe.messageErreur(erreur), "erreur");
+        }
+
+    }
+
+}
+
+new PageComptes().demarrer();
+
+</script>
+
+</body>
+</html>

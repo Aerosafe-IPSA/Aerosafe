@@ -1,0 +1,679 @@
+/*
+ * Feuille de style commune aux pages de l'application (recherche, fiche,
+ * tableau de bord, alertes, règles, comptes). Elle reprend les couleurs des
+ * pages de connexion : bleu nuit pour le bandeau, fond clair, panneaux blancs.
+ */
+
+:root{
+    --nuit:#0b2545;
+    --bleu:#0078d4;
+    --bleu-fonce:#005ea6;
+    --ciel:#eef4fa;
+    --encre:#17212e;
+    --gris:#5a6878;
+    --trait:#cdd7e2;
+    --trait-clair:#e3eaf2;
+    --alerte:#c0342b;
+    --alerte-fond:#fbeae8;
+    --ambre:#8a5a00;
+    --ambre-fond:#fdf1d6;
+    --vert:#1d7a55;
+    --vert-fond:#e3f3ec;
+}
+
+*{
+    box-sizing:border-box;
+}
+
+body{
+    margin:0;
+    font-family:"Avenir Next", "Segoe UI", Frutiger, "Helvetica Neue", Arial, sans-serif;
+    font-size:16px;
+    line-height:1.5;
+    color:var(--encre);
+    background:var(--ciel);
+}
+
+a{
+    color:var(--bleu);
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible{
+    outline:3px solid rgba(0, 120, 212, 0.4);
+    outline-offset:2px;
+}
+
+.cache{
+    display:none !important;
+}
+
+/* ---------- Bandeau ---------- */
+
+.bandeau{
+    display:flex;
+    align-items:center;
+    gap:32px;
+    padding:0 24px;
+    min-height:56px;
+    background:var(--nuit);
+    color:white;
+}
+
+.bandeau .marque{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-size:20px;
+    font-weight:700;
+    letter-spacing:-0.01em;
+    color:white;
+    text-decoration:none;
+}
+
+.bandeau .marque svg{
+    width:26px;
+    height:26px;
+}
+
+.bandeau nav{
+    display:flex;
+    align-self:stretch;
+    gap:4px;
+    overflow-x:auto;
+}
+
+.bandeau nav a{
+    display:flex;
+    align-items:center;
+    padding:0 12px;
+    font-size:15px;
+    color:#c5d6e8;
+    text-decoration:none;
+    white-space:nowrap;
+    border-bottom:3px solid transparent;
+    border-top:3px solid transparent;
+}
+
+.bandeau nav a:hover{
+    color:white;
+}
+
+.bandeau nav a[aria-current="page"]{
+    color:white;
+    font-weight:600;
+    border-bottom-color:#7fb8ee;
+}
+
+.bandeau .compte{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    margin-left:auto;
+    font-size:14px;
+    color:#c5d6e8;
+    white-space:nowrap;
+}
+
+.bandeau .role{
+    padding:2px 8px;
+    font-size:13px;
+    color:white;
+    border:1px solid rgba(255, 255, 255, 0.35);
+    border-radius:10px;
+}
+
+.bandeau button{
+    padding:6px 12px;
+    font:inherit;
+    color:white;
+    background:transparent;
+    border:1px solid rgba(255, 255, 255, 0.35);
+    border-radius:6px;
+    cursor:pointer;
+}
+
+.bandeau button:hover{
+    background:rgba(255, 255, 255, 0.12);
+}
+
+.bandeau a:focus-visible,
+.bandeau button:focus-visible{
+    outline-color:#7fb8ee;
+}
+
+/* ---------- Page ---------- */
+
+main{
+    max-width:1180px;
+    margin:0 auto;
+    padding:32px 24px 56px;
+}
+
+.entete{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:flex-end;
+    justify-content:space-between;
+    gap:16px;
+    margin-bottom:24px;
+}
+
+h1{
+    margin:0;
+    font-size:28px;
+    line-height:1.2;
+    letter-spacing:-0.01em;
+}
+
+.intro{
+    margin:6px 0 0;
+    max-width:44em;
+    color:var(--gris);
+}
+
+h2{
+    margin:0;
+    font-size:18px;
+    line-height:1.3;
+}
+
+.panneau{
+    margin-bottom:24px;
+    background:white;
+    border:1px solid var(--trait);
+    border-radius:8px;
+}
+
+.panneau > .titre{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px 16px;
+    padding:16px 20px;
+    border-bottom:1px solid var(--trait-clair);
+}
+
+.panneau > .corps{
+    padding:20px;
+}
+
+.discret{
+    color:var(--gris);
+    font-size:14px;
+}
+
+.deux-colonnes{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:24px;
+}
+
+.deux-colonnes.large-gauche{
+    grid-template-columns:3fr 2fr;
+}
+
+.deux-colonnes > .panneau{
+    display:flex;
+    flex-direction:column;
+    margin-bottom:0;
+}
+
+.deux-colonnes{
+    margin-bottom:24px;
+}
+
+/* ---------- Chiffres ---------- */
+
+.chiffres{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));
+}
+
+.chiffres > div{
+    padding:18px 20px;
+    border-left:1px solid var(--trait-clair);
+}
+
+.chiffres > div:first-child{
+    border-left:none;
+}
+
+.chiffres b{
+    display:block;
+    font-size:28px;
+    line-height:1.15;
+    font-weight:700;
+    font-variant-numeric:tabular-nums;
+    letter-spacing:-0.01em;
+}
+
+.chiffres.petits b{
+    font-size:20px;
+}
+
+.chiffres span{
+    font-size:14px;
+    color:var(--gris);
+}
+
+.chiffres .attention b{
+    color:var(--alerte);
+}
+
+/* ---------- Tableaux ---------- */
+
+.defilement{
+    overflow-x:auto;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    font-size:15px;
+}
+
+th{
+    padding:10px 12px;
+    font-size:13px;
+    font-weight:600;
+    text-align:left;
+    color:var(--gris);
+    white-space:nowrap;
+    border-bottom:1px solid var(--trait);
+}
+
+td{
+    padding:11px 12px;
+    vertical-align:middle;
+    border-bottom:1px solid var(--trait-clair);
+}
+
+th:first-child,
+td:first-child{
+    padding-left:20px;
+    white-space:nowrap;
+}
+
+th:last-child,
+td:last-child{
+    padding-right:20px;
+}
+
+tbody tr:last-child td{
+    border-bottom:none;
+}
+
+tbody tr:hover{
+    background:#f6f9fc;
+}
+
+td.nombre,
+th.nombre{
+    text-align:right;
+    font-variant-numeric:tabular-nums;
+    white-space:nowrap;
+}
+
+td.vide{
+    padding:28px 20px;
+    color:var(--gris);
+}
+
+td a{
+    font-weight:600;
+    text-decoration:none;
+}
+
+td a:hover{
+    text-decoration:underline;
+}
+
+/* ---------- Étiquettes ---------- */
+
+.pastille{
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    white-space:nowrap;
+}
+
+.pastille::before{
+    content:"";
+    width:9px;
+    height:9px;
+    border-radius:50%;
+    background:#9aa7b6;
+}
+
+.pastille.vol::before{ background:var(--vert); }
+.pastille.perdu::before{ background:var(--alerte); }
+.pastille.ouverte::before{ background:var(--alerte); }
+.pastille.traitee::before{ background:var(--vert); }
+.pastille.active::before{ background:var(--vert); }
+
+.code{
+    display:inline-block;
+    min-width:34px;
+    padding:1px 7px;
+    font-size:13px;
+    font-weight:700;
+    text-align:center;
+    color:var(--nuit);
+    border:1px solid var(--trait);
+    border-radius:4px;
+}
+
+.code.ia{
+    color:white;
+    background:var(--nuit);
+    border-color:var(--nuit);
+}
+
+.gravite{
+    display:inline-block;
+    padding:1px 8px;
+    font-size:13px;
+    font-weight:600;
+    white-space:nowrap;
+    border-radius:4px;
+}
+
+.gravite.critique{
+    color:var(--alerte);
+    background:var(--alerte-fond);
+}
+
+.gravite.avertissement{
+    color:var(--ambre);
+    background:var(--ambre-fond);
+}
+
+/* ---------- Champs et boutons ---------- */
+
+input[type="text"],
+input[type="search"],
+input[type="number"],
+select{
+    padding:9px 12px;
+    font:inherit;
+    font-size:15px;
+    color:var(--encre);
+    background:white;
+    border:1px solid var(--trait);
+    border-radius:6px;
+}
+
+input[type="search"].grand{
+    width:100%;
+    padding:13px 14px;
+    font-size:16px;
+}
+
+input[type="number"]{
+    width:92px;
+    text-align:right;
+}
+
+label.champ{
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+    font-size:13px;
+    font-weight:600;
+    color:var(--gris);
+}
+
+.filtres{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:flex-end;
+    gap:12px 16px;
+}
+
+.bouton{
+    padding:9px 16px;
+    font:inherit;
+    font-size:15px;
+    font-weight:600;
+    color:white;
+    background:var(--bleu);
+    border:1px solid var(--bleu);
+    border-radius:6px;
+    cursor:pointer;
+    white-space:nowrap;
+}
+
+.bouton:hover{
+    background:var(--bleu-fonce);
+    border-color:var(--bleu-fonce);
+}
+
+.bouton.second{
+    color:var(--bleu);
+    background:white;
+    border-color:var(--trait);
+}
+
+.bouton.second:hover{
+    background:var(--ciel);
+    border-color:var(--bleu);
+}
+
+.bouton.petit{
+    padding:5px 11px;
+    font-size:14px;
+}
+
+.bouton:disabled{
+    color:var(--gris);
+    background:var(--trait-clair);
+    border-color:var(--trait-clair);
+    cursor:default;
+}
+
+.choix{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+}
+
+.choix button{
+    padding:6px 14px;
+    font:inherit;
+    font-size:14px;
+    color:var(--encre);
+    background:white;
+    border:1px solid var(--trait);
+    border-radius:16px;
+    cursor:pointer;
+}
+
+.choix button[aria-pressed="true"]{
+    color:white;
+    background:var(--nuit);
+    border-color:var(--nuit);
+}
+
+/* ---------- Messages ---------- */
+
+.annonce{
+    margin:0 0 24px;
+    padding:12px 16px;
+    background:white;
+    border:1px solid var(--trait);
+    border-left:4px solid var(--bleu);
+    border-radius:6px;
+}
+
+.annonce.erreur{
+    border-left-color:var(--alerte);
+}
+
+.annonce.succes{
+    border-left-color:var(--vert);
+}
+
+/* ---------- Barres « alertes par règle » ---------- */
+
+.barres{
+    display:grid;
+    gap:10px;
+    margin:0;
+    padding:0;
+    list-style:none;
+}
+
+.barres a{
+    display:grid;
+    grid-template-columns:48px 1fr 56px;
+    align-items:center;
+    gap:12px;
+    color:var(--encre);
+    text-decoration:none;
+}
+
+.barres .piste{
+    height:14px;
+    background:var(--ciel);
+    border-radius:3px;
+}
+
+.barres .valeur{
+    display:block;
+    height:100%;
+    min-width:2px;
+    background:var(--bleu);
+    border-radius:3px;
+}
+
+.barres .ia .valeur{
+    background:var(--nuit);
+}
+
+.barres .total{
+    text-align:right;
+    font-variant-numeric:tabular-nums;
+}
+
+.barres a:hover .total{
+    text-decoration:underline;
+}
+
+/* ---------- Cartes et courbes ---------- */
+
+.carte{
+    flex:1;
+    height:440px;
+    min-height:440px;
+    border-radius:0 0 8px 8px;
+}
+
+.carte.haute{
+    height:480px;
+}
+
+.legende{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px 18px;
+    font-size:14px;
+    color:var(--gris);
+}
+
+.courbe{
+    height:120px;
+    margin-bottom:14px;
+}
+
+.courbe-titre{
+    font-size:13px;
+    color:var(--gris);
+}
+
+/* ---------- Fiche d'un avion ---------- */
+
+.identite{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:8px 16px;
+}
+
+.retour{
+    display:inline-block;
+    margin-bottom:12px;
+    font-size:14px;
+    text-decoration:none;
+}
+
+.retour:hover{
+    text-decoration:underline;
+}
+
+/* ---------- Règles ---------- */
+
+.regle-description{
+    max-width:30em;
+}
+
+.interrupteur{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    cursor:pointer;
+}
+
+.interrupteur input{
+    width:18px;
+    height:18px;
+    accent-color:var(--bleu);
+}
+
+.seuil{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    white-space:nowrap;
+}
+
+/* ---------- Petits écrans ---------- */
+
+@media (max-width:900px){
+    .bandeau{
+        flex-wrap:wrap;
+        gap:0 20px;
+        padding:8px 16px 0;
+    }
+
+    .bandeau .marque{
+        min-height:40px;
+    }
+
+    .bandeau nav{
+        order:3;
+        width:100%;
+        min-height:44px;
+    }
+
+    .bandeau .adresse{
+        display:none;
+    }
+
+    main{
+        padding:24px 16px 40px;
+    }
+
+    .deux-colonnes,
+    .deux-colonnes.large-gauche{
+        grid-template-columns:1fr;
+    }
+
+    .chiffres > div{
+        border-left:none;
+        border-top:1px solid var(--trait-clair);
+    }
+}

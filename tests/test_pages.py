@@ -6,7 +6,11 @@ from fastapi.testclient import TestClient
 from backend.application import ApplicationAeroSafe
 from backend.bdd import BaseDeDonnees
 
-PAGES = ["login.html", "recherche.html", "fiche-avion.html", "dashboard.html"]
+PAGES_PUBLIQUES = ["login.html", "inscription.html"]
+PAGES_CONNECTEES = ["recherche.html", "fiche-avion.html"]
+PAGES_SUPERVISEUR = ["dashboard.html", "alertes.html", "regles.html", "comptes.html"]
+PAGES_APPLICATION = PAGES_CONNECTEES + PAGES_SUPERVISEUR
+PAGES = PAGES_PUBLIQUES + PAGES_APPLICATION
 
 
 @pytest.fixture(scope="module")
@@ -20,7 +24,7 @@ def test_page_servie_et_branchee_sur_le_client_de_l_api(client, page):
     reponse = client.get(f"/app/{page}")
 
     assert reponse.status_code == 200
-    assert '<script src="api.js?v=1.1.0"></script>' in reponse.text
+    assert '<script src="api.js?v=1.2.0"></script>' in reponse.text
     assert "new ClientApi()" in reponse.text
 
 
@@ -39,14 +43,64 @@ def test_la_connexion_passe_par_le_serveur(client):
     assert "api.connecter(" in contenu
 
 
-def test_les_pages_protegees_exigent_une_connexion(client):
-    for page in ("recherche.html", "fiche-avion.html"):
-        assert "api.exigerConnexion()" in client.get(f"/app/{page}").text
+@pytest.mark.parametrize("page", PAGES_APPLICATION)
+def test_les_pages_de_l_application_partagent_style_et_bandeau(client, page):
+    contenu = client.get(f"/app/{page}").text
+
+    assert '<link rel="stylesheet" href="aerosafe.css?v=1.2.0">' in contenu
+    assert '<script src="interface.js?v=1.2.0"></script>' in contenu
+    assert "new PageAeroSafe(this.api, " in contenu
+
+
+@pytest.mark.parametrize("page", PAGES_SUPERVISEUR)
+def test_les_pages_du_superviseur_exigent_son_role(client, page):
+    nom = page.removesuffix(".html")
+
     assert (
-        'api.exigerConnexion("superviseur")' in client.get("/app/dashboard.html").text
+        f'new PageAeroSafe(this.api, "{nom}", "superviseur")'
+        in client.get(f"/app/{page}").text
     )
 
 
-def test_la_recherche_et_le_dashboard_menent_a_la_fiche(client):
-    for page in ("recherche.html", "dashboard.html"):
-        assert "fiche-avion.html?icao24=" in client.get(f"/app/{page}").text
+def test_le_bandeau_verifie_la_connexion_et_reserve_des_pages_au_superviseur(client):
+    contenu = client.get("/app/interface.js").text
+
+    assert "this.api.exigerConnexion(this.roleExige)" in contenu
+    for page in ("alertes.html", "regles.html", "comptes.html", "dashboard.html"):
+        assert f'adresse: "{page}", superviseur: true' in contenu
+    assert 'adresse: "recherche.html", superviseur: false' in contenu
+    assert "fiche-avion.html?icao24=" in contenu
+
+
+@pytest.mark.parametrize("page", PAGES)
+def test_aucune_page_ne_depend_d_un_site_exterieur_pour_ses_scripts(client, page):
+    contenu = client.get(f"/app/{page}").text
+
+    assert 'src="http' not in contenu
+    assert 'href="http' not in contenu
+
+
+@pytest.mark.parametrize(
+    "fichier",
+    [
+        "aerosafe.css",
+        "interface.js",
+        "vendor/leaflet/leaflet.js",
+        "vendor/leaflet/leaflet.css",
+        "vendor/chart/chart.umd.js",
+    ],
+)
+def test_fichiers_communs_servis(client, fichier):
+    assert client.get(f"/app/{fichier}").status_code == 200
+
+
+def test_les_modifications_passent_par_le_client_de_l_api(client):
+    assert (
+        'this.api.envoyer("PATCH", "/alerts/"' in client.get("/app/alertes.html").text
+    )
+    assert 'this.api.envoyer("PATCH", "/rules/"' in client.get("/app/regles.html").text
+    assert 'this.api.envoyer("PATCH", "/users/"' in client.get("/app/comptes.html").text
+    assert (
+        'this.api.envoyer("POST", "/ia/analyse")'
+        in client.get("/app/dashboard.html").text
+    )

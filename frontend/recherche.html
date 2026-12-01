@@ -4,146 +4,155 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AeroSafe - Recherche</title>
-
-    <style>
-        body{
-            font-family: Arial, sans-serif;
-            margin:40px;
-            background:#f4f4f4;
-        }
-
-        h1{
-            text-align:center;
-        }
-
-        .barre{
-            text-align:right;
-        }
-
-        input{
-            width:100%;
-            padding:12px;
-            margin-top:20px;
-            margin-bottom:20px;
-            box-sizing:border-box;
-        }
-
-        table{
-            width:100%;
-            border-collapse:collapse;
-            background:white;
-        }
-
-        th, td{
-            border:1px solid #ddd;
-            padding:12px;
-            text-align:left;
-        }
-
-        th{
-            background:#0078d4;
-            color:white;
-        }
-
-        tr:nth-child(even){
-            background:#f9f9f9;
-        }
-    </style>
+    <link rel="stylesheet" href="aerosafe.css?v=1.2.0">
 </head>
 <body>
 
-<p class="barre">
-    <span id="compte"></span> ·
-    <a href="#" id="deconnexion">Déconnexion</a>
-</p>
+<main>
 
-<h1>Recherche d'avions AeroSafe</h1>
+    <div class="entete">
+        <div>
+            <h1>Rechercher un avion</h1>
+            <p class="intro">Par son code ICAO24 ou son indicatif. Sans texte, les avions vus le plus récemment s'affichent.</p>
+        </div>
+    </div>
 
-<input
-    type="text"
-    id="searchInput"
-    placeholder="Code ICAO24 ou indicatif (exemple : afr)"
->
+    <p id="annonce" class="annonce cache" role="status"></p>
 
-<p id="message"></p>
+    <section class="panneau">
+        <div class="corps">
+            <input type="search" class="grand" id="searchInput" aria-label="Code ICAO24 ou indicatif"
+                   placeholder="Code ICAO24 ou indicatif, par exemple afr">
+        </div>
+    </section>
 
-<table>
-    <thead>
-        <tr>
-            <th>Code ICAO24</th>
-            <th>Indicatif</th>
-            <th>Pays</th>
-            <th>Statut</th>
-            <th>Altitude</th>
-        </tr>
-    </thead>
-    <tbody id="resultats">
-    </tbody>
-</table>
+    <section class="panneau">
+        <div class="titre">
+            <h2 id="message">Recherche en cours…</h2>
+            <div class="choix" id="statuts" role="group" aria-label="Filtrer par statut">
+                <button type="button" data-statut="" aria-pressed="true">Tous</button>
+                <button type="button" data-statut="En vol" aria-pressed="false">En vol</button>
+                <button type="button" data-statut="Au sol" aria-pressed="false">Au sol</button>
+                <button type="button" data-statut="Contact perdu" aria-pressed="false">Contact perdu</button>
+            </div>
+        </div>
+        <div class="defilement">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Indicatif</th>
+                        <th>Code ICAO24</th>
+                        <th>Pays</th>
+                        <th>Statut</th>
+                        <th class="nombre">Altitude</th>
+                        <th>Dernière observation</th>
+                    </tr>
+                </thead>
+                <tbody id="resultats">
+                </tbody>
+            </table>
+        </div>
+    </section>
 
-<script src="api.js?v=1.1.0"></script>
+</main>
+
+<script src="api.js?v=1.2.0"></script>
+<script src="interface.js?v=1.2.0"></script>
 <script>
 
-const api = new ClientApi();
+/** Page de recherche : interroge l'API à chaque frappe et filtre par statut. */
+class PageRecherche {
 
-function afficherResultats(liste) {
+    constructor() {
+        this.api = new ClientApi();
+        this.page = new PageAeroSafe(this.api, "recherche");
+        this.avions = [];
+        this.statut = "";
+        this.numeroRecherche = 0;
+    }
 
-    const tbody = document.getElementById("resultats");
-    tbody.textContent = "";
+    async demarrer() {
 
-    liste.forEach(function (avion) {
+        // Sans connexion valide, on est renvoyé vers login.html
+        if (await this.page.ouvrir() === null) {
+            return;
+        }
 
-        const ligne = tbody.insertRow();
+        document.getElementById("searchInput").addEventListener("input", () => this.rechercher());
+        document.querySelectorAll("#statuts button").forEach((bouton) => {
+            bouton.addEventListener("click", () => this.choisirStatut(bouton));
+        });
 
-        // Le code mène à la fiche de l'avion
-        const lien = document.createElement("a");
-        lien.href = "fiche-avion.html?icao24=" + avion.icao24;
-        lien.textContent = avion.icao24;
-        ligne.insertCell().appendChild(lien);
+        this.rechercher();
 
-        ligne.insertCell().textContent = avion.callsign || "—";
-        ligne.insertCell().textContent = avion.pays_origine || "—";
-        ligne.insertCell().textContent = avion.statut;
-        ligne.insertCell().textContent =
-            avion.altitude === null ? "—" : Math.round(avion.altitude) + " m";
+    }
 
-    });
+    async rechercher() {
 
-    document.getElementById("message").textContent =
-        liste.length === 0 ? "Aucun avion trouvé." : liste.length + " avion(s) trouvé(s).";
+        const texte = document.getElementById("searchInput").value;
+        const numero = ++this.numeroRecherche;
 
-}
+        try {
+            const liste = await this.api.appeler("/aircraft?limite=200&q=" + encodeURIComponent(texte));
+            // Une réponse arrivée après une frappe plus récente est ignorée
+            if (liste === null || numero !== this.numeroRecherche) {
+                return;
+            }
+            this.avions = liste;
+            this.page.effacerAnnonce();
+            this.afficher();
+        } catch (erreur) {
+            this.page.annoncer(PageAeroSafe.messageErreur(erreur), "erreur");
+        }
 
-async function rechercher() {
+    }
 
-    const texte = document.getElementById("searchInput").value;
-    const liste = await api.appeler("/aircraft?q=" + encodeURIComponent(texte));
+    choisirStatut(bouton) {
 
-    if (liste !== null) {
-        afficherResultats(liste);
+        this.statut = bouton.dataset.statut;
+        document.querySelectorAll("#statuts button").forEach((autre) => {
+            autre.setAttribute("aria-pressed", autre === bouton ? "true" : "false");
+        });
+        this.afficher();
+
+    }
+
+    afficher() {
+
+        const liste = this.avions.filter((avion) => this.statut === "" || avion.statut === this.statut);
+        const tbody = document.getElementById("resultats");
+        tbody.textContent = "";
+
+        liste.forEach((avion) => {
+            const ligne = tbody.insertRow();
+            // L'indicatif mène à la fiche de l'avion
+            ligne.insertCell().appendChild(Etiquette.lienAvion(avion.icao24, avion.callsign));
+            ligne.insertCell().textContent = avion.icao24;
+            ligne.insertCell().textContent = avion.pays_origine || "—";
+            ligne.insertCell().appendChild(Etiquette.statutAvion(avion.statut));
+            const altitude = ligne.insertCell();
+            altitude.className = "nombre";
+            altitude.textContent = Format.nombre(avion.altitude, "m");
+            ligne.insertCell().textContent = Format.dateHeure(avion.derniere_observation);
+        });
+
+        if (liste.length === 0) {
+            const cellule = tbody.insertRow().insertCell();
+            cellule.colSpan = 6;
+            cellule.className = "vide";
+            cellule.textContent = "Aucun avion ne correspond. Essayez un autre code, ou retirez le filtre de statut.";
+        }
+
+        document.getElementById("message").textContent =
+            liste.length === 0 ? "Aucun avion trouvé"
+            : liste.length === 1 ? "1 avion trouvé"
+            : liste.length + " avions trouvés";
+
     }
 
 }
 
-async function demarrer() {
-
-    // Sans connexion valide, on est renvoyé vers login.html
-    const compte = await api.exigerConnexion();
-    if (compte === null) {
-        return;
-    }
-
-    document.getElementById("compte").textContent = compte.email;
-    document.getElementById("deconnexion").addEventListener("click", function () {
-        api.deconnecter();
-    });
-    document.getElementById("searchInput").addEventListener("keyup", rechercher);
-
-    rechercher();
-
-}
-
-demarrer();
+new PageRecherche().demarrer();
 
 </script>
 
