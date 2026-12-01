@@ -19,6 +19,7 @@ class AlerteVue(BaseModel):
     seuil: float
     message: str
     statut: str
+    gravite: str
 
 
 class Statistiques(BaseModel):

@@ -77,6 +77,7 @@ class DepotAlertes:
                         seuil=alerte.seuil,
                         message=alerte.message,
                         statut=alerte.statut,
+                        gravite=alerte.gravite,
                     )
                 )
                 nouvelles += 1
@@ -112,6 +113,7 @@ class DepotAlertes:
                 seuil=ligne.seuil,
                 message=ligne.message,
                 statut=ligne.statut,
+                gravite=ligne.gravite,
             )
             for ligne in lignes
         ]

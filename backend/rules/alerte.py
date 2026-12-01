@@ -15,3 +15,4 @@ class Alerte:
     seuil: float
     message: str
     statut: str = "en cours"
+    gravite: str = "warning"

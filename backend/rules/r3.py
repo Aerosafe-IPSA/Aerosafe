@@ -10,9 +10,9 @@ from collector.modeles import Aeronef
 class R3VariationAltitude(Regle):
     """Règle R3 : le taux vertical dépasse 15 m/s, en montée ou en descente."""
 
-    def __init__(self, seuil: float = 15.0) -> None:
+    def __init__(self, seuil: float = 15.0, gravite: str = "critical") -> None:
         """Crée la règle avec son seuil en m/s."""
-        super().__init__("R3", seuil)
+        super().__init__("R3", seuil, gravite)
 
     def evaluer(self, aeronef: Aeronef) -> Alerte | None:
         """Renvoie une alerte si le dernier taux vertical dépasse le seuil."""
