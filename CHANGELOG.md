@@ -2,6 +2,32 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Une version par sprint ayant livré du code.
 
+## [v1.2.0] — 1er décembre 2026 — Sprint 8
+
+Les exigences Should et Could du cahier des charges (BF-08 à BF-11) sont livrées, et tout ce que fait l'API se pilote depuis l'interface.
+
+### Ajouté
+- **Réglages des règles (BF-09)** : page « Règles » réservée au superviseur, routes `GET /rules` et `PATCH /rules/{code}`. Seuil, gravité et activation sont enregistrés dans la table `rule` et relus à chaque collecte, sans redémarrage (classes `DepotRegles`, `ApiRegles`).
+- **Traitement des alertes (BF-08)** : page « Alertes » avec filtres par règle, statut, gravité et avion ; une alerte se marque « traitée » ou se rouvre (`PATCH /alerts/{id}`). Une alerte n'est jamais supprimée.
+- **Gravité (BF-10)** : chaque alerte porte le niveau de sa règle, « warning » ou « critical ».
+- **IA dans l'application (BF-11)** : le superviseur lance l'analyse depuis le tableau de bord (`POST /ia/analyse`). Les observations jugées atypiques par le modèle deviennent des alertes « IA », et le bilan de la comparaison avec les règles est conservé (`GET /ia`, classes `ServiceIA`, `ApiIA`, table `analyse_ia`).
+- **Statistiques de vol** : distance parcourue, durée d'observation, altitude et vitesse minimales, maximales et moyennes (`GET /aircraft/{icao24}/stats`, classe `StatistiquesVol`), affichées sur la fiche de l'avion.
+- **Gestion des comptes** : page « Comptes » ; un superviseur en nomme un autre (`GET /users`, `PATCH /users/{email}`, classe `ApiComptes`).
+- **Suivi** : route publique `GET /health`, utilisée par Docker pour savoir si l'application répond (classe `ApiSante`).
+
+### Modifié
+- Toutes les pages partagent le même bandeau et le même style (`aerosafe.css`, `interface.js`). Le bandeau n'affiche à chacun que les pages auxquelles il a droit : le menu « Règles » n'est visible que du superviseur.
+- Tableau de bord : alertes en cours et traitées, alertes par règle, carte avec une couleur par statut.
+- Recherche : filtre par statut.
+- Les règles ne s'appliquent plus aux aéronefs au sol. Sur les données de secours, le roulage produisait 42 % des alertes.
+- Leaflet et Chart.js sont servis par l'application (`frontend/vendor`) : les pages ne dépendent plus d'un site extérieur, sauf pour le fond de carte.
+- Les données de secours sont gérées par la classe `DonneesDemo` ; le fichier `data/demo/positions.csv` fait partie de l'image Docker.
+
+### Limites connues
+- La documentation du code en ligne (#32) n'est pas livrée.
+- Un changement de rôle s'applique à la prochaine connexion du compte : le rôle est inscrit dans le jeton.
+- Le fond de carte vient d'OpenStreetMap : sans accès à Internet, les points s'affichent sur un fond gris.
+
 ## [v1.1.0] — 1er décembre 2026
 
 ### Ajouté

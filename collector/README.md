@@ -7,6 +7,7 @@ Service qui interroge l'API OpenSky toutes les 60 secondes sur la France métrop
 - `depot_positions.py` : classe `DepotPositions`, qui enregistre chaque position en base sans doublon
 - `service.py` : classe `ServiceCollecte`, qui enchaîne collecte, enregistrement et détection des anomalies
 - `rejeu.py` : classe `RejeuHistorique`, qui applique les règles à l'historique déjà en base
+- `donnees_demo.py` : classe `DonneesDemo`, qui exporte l'historique dans un fichier CSV et le recharge (données de secours)
 - `__main__.py` : assemble les objets et lance le service
 
 ## Lancer la collecte
