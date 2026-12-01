@@ -13,6 +13,7 @@ from sqlalchemy import select
 
 from backend.bdd import BaseDeDonnees, BaseInjoignableError, ObservationTable
 from backend.depot_alertes import DepotAlertes
+from backend.depot_regles import DepotRegles
 from backend.rules.moteur import MoteurRegles
 from collector.modeles import Aeronef, EtatVol
 
@@ -83,7 +84,9 @@ def main() -> None:
     except BaseInjoignableError as erreur:
         print(f"Erreur : {erreur}")
         raise SystemExit(1) from erreur
-    rejeu = RejeuHistorique(base, MoteurRegles(), DepotAlertes(base))
+    # Le rejeu applique les réglages en vigueur, comme la collecte
+    moteur = DepotRegles(base).moteur_configure()
+    rejeu = RejeuHistorique(base, moteur, DepotAlertes(base))
     print(f"{rejeu.rejouer()} nouvelles alertes enregistrées")
 
 

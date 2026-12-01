@@ -9,6 +9,7 @@ from dotenv import load_dotenv
 
 from backend.bdd import BaseDeDonnees, BaseInjoignableError
 from backend.depot_alertes import DepotAlertes
+from backend.depot_regles import DepotRegles
 from backend.rules.moteur import MoteurRegles
 from collector.collecteur import CollecteurOpenSky
 from collector.depot_positions import DepotPositions
@@ -36,6 +37,7 @@ def main() -> None:
         DepotPositions(base),
         moteur=MoteurRegles(),
         depot_alertes=DepotAlertes(base),
+        depot_regles=DepotRegles(base),
     )
     mode = "OAuth2" if collecteur.authentifie else "anonyme"
     journal.info("Collecte OpenSky toutes les %d s (mode %s)", service.intervalle, mode)

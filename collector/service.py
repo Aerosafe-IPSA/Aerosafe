@@ -8,6 +8,7 @@ import time
 from sqlalchemy.exc import SQLAlchemyError
 
 from backend.depot_alertes import DepotAlertes
+from backend.depot_regles import DepotRegles
 from backend.rules.moteur import MoteurRegles
 from collector.collecteur import CollecteurOpenSky, ErreurOpenSky
 from collector.depot_positions import DepotPositions
@@ -33,6 +34,7 @@ class ServiceCollecte:
         intervalle_secondes: int = 60,
         moteur: MoteurRegles | None = None,
         depot_alertes: DepotAlertes | None = None,
+        depot_regles: DepotRegles | None = None,
     ) -> None:
         """Prépare le service.
 
@@ -42,12 +44,15 @@ class ServiceCollecte:
             intervalle_secondes: délai entre le début de deux collectes.
             moteur: règles à appliquer à chaque collecte ; None pour ne rien détecter.
             depot_alertes: où enregistrer les alertes ; None pour ne rien détecter.
+            depot_regles: réglages choisis par le superviseur, relus à chaque
+                collecte ; None pour garder les seuils de départ.
         """
         self._collecteur = collecteur
         self._depot = depot
         self._intervalle = intervalle_secondes
         self._regles = moteur
         self._depot_alertes = depot_alertes
+        self._depot_regles = depot_regles
         # Aéronefs suivis d'une collecte à l'autre, par code ICAO24
         self._suivis: dict[str, Aeronef] = {}
 
@@ -111,6 +116,9 @@ class ServiceCollecte:
         """
         if self._regles is None or self._depot_alertes is None:
             return 0
+        if self._depot_regles is not None:
+            # Un seuil modifié par le superviseur s'applique dès cette collecte
+            self._regles.configurer(self._depot_regles.lister())
         alertes = []
         for aeronef in self._suivre(aeronefs):
             alertes.extend(self._regles.analyser(aeronef))
