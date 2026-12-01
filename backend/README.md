@@ -19,6 +19,7 @@ API REST (FastAPI) et accès à la base PostgreSQL. Tout le code est organisé e
 | `depot_alertes.py` | `DepotAlertes` | Enregistre les alertes sans doublon, les relit et calcule les chiffres du tableau de bord |
 | `schemas_alertes.py` | `AlerteVue`, `Statistiques` | Format des réponses de l'API pour les alertes |
 | `api_alertes.py` | `ApiAlertes` | Routes `/alerts`, `/stats` et `/aircraft/{icao24}/alerts` |
+| `pages_interface.py` | `PagesInterface` | Sert les pages de l'interface en les faisant toujours revérifier par le navigateur |
 | `application.py` | `ApplicationAeroSafe` | Assemble l'application et branche les routes |
 | `main.py` | — | Point d'entrée pour uvicorn |
 | `detection_ia.py` | `DetecteurAnomaliesIA`, `LecteurObservations`, `AnalyseIA`, `ComparaisonReglesIA` | Module IA (bonus) : score d'anomalie et comparaison avec les règles |

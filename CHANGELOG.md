@@ -11,6 +11,9 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Une
 ### Modifié
 - Nouvelle page de connexion, avec une feuille de style commune à la connexion et à l'inscription (`connexion.css`).
 
+### Corrigé
+- Après une mise à jour, le navigateur gardait l'ancienne version des pages et de `api.js`, et la création de compte ne faisait rien tant que la page n'était pas rechargée de force. Les fichiers de l'interface sont maintenant servis avec `Cache-Control: no-cache` (classe `PagesInterface`).
+
 ## [v1.0.0] — 1er décembre 2026 — Sprints 6 et 7
 
 Version rendue le 1er décembre : l'application collecte, détecte, enregistre et affiche, et démarre avec `docker compose up`.
