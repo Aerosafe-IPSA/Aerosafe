@@ -10,7 +10,7 @@ Les pages sont servies par l'API, sous `/app`. Une fois l'API lancée (`uvicorn 
 |---|---|---|---|
 | `login.html` | tout le monde | Connexion ; un superviseur arrive sur le tableau de bord, un utilisateur sur la recherche | `POST /login` |
 | `inscription.html` | tout le monde | Crée un compte utilisateur, puis le connecte | `POST /register` |
-| `recherche.html` | compte connecté | Recherche par code ICAO24 ou indicatif, filtre par statut | `GET /aircraft?q=` à chaque frappe |
+| `recherche.html` | compte connecté | Recherche par code ICAO24 ou indicatif, filtre par statut ; les avions trouvés s'affichent sur une carte et dans une liste, avec leur nombre par statut | `GET /aircraft?q=` à chaque frappe |
 | `fiche-avion.html?icao24=39bd24` | compte connecté | Dernier état, trajet sur la carte, courbes, statistiques de vol et alertes de l'avion ; `?demo` affiche un vol fictif sans appeler l'API | `GET /aircraft/{icao24}`, `/trajectory`, `/stats`, `/alerts` |
 | `dashboard.html` | superviseur | Chiffres clés, alertes par règle, analyse par IA, carte, dernières alertes ; rechargé chaque minute | `GET /stats`, `/alerts`, `/aircraft`, `/ia` ; `POST /ia/analyse` |
 | `alertes.html` | superviseur | Filtrer les alertes (règle, statut, gravité, avion) et les marquer traitées (BF-08) | `GET /alerts`, `PATCH /alerts/{id}` |

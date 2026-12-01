@@ -104,3 +104,12 @@ def test_les_modifications_passent_par_le_client_de_l_api(client):
         'this.api.envoyer("POST", "/ia/analyse")'
         in client.get("/app/dashboard.html").text
     )
+
+
+def test_la_recherche_affiche_une_carte_sans_donnee_reservee_au_superviseur(client):
+    contenu = client.get("/app/recherche.html").text
+
+    assert 'src="vendor/leaflet/leaflet.js"' in contenu
+    assert 'id="map"' in contenu
+    for route in ("/alerts", "/stats", "/rules", "/ia", "/users"):
+        assert f'"{route}' not in contenu
