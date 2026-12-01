@@ -303,6 +303,91 @@ formulaire.addEventListener("submit", async event => {
         signalerErreur("L'adresse e-mail n'est pas valide.");
         champEmail.focus();
         return;
+    <title>AeroSafe - Connexion</title>
+    <link rel="stylesheet" href="connexion.css">
+</head>
+<body>
+
+<aside class="panneau">
+
+    <!-- Illustration : un trajet et le point où une anomalie est détectée -->
+    <svg viewBox="0 0 400 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <g class="cercles">
+            <circle cx="40" cy="480" r="120"/>
+            <circle cx="40" cy="480" r="240"/>
+            <circle cx="40" cy="480" r="360"/>
+            <circle cx="40" cy="480" r="480"/>
+        </g>
+        <path class="trajet" pathLength="1" d="M40 480 C120 430 150 310 232 262 S345 160 372 52"/>
+        <circle class="releve" cx="118" cy="412" r="5"/>
+        <circle class="releve" cx="176" cy="320" r="5"/>
+        <circle class="releve" cx="300" cy="205" r="5"/>
+        <circle class="releve" cx="352" cy="108" r="5"/>
+        <circle class="onde" cx="232" cy="262" r="8"/>
+        <circle class="anomalie" cx="232" cy="262" r="8"/>
+    </svg>
+
+    <div class="texte">
+        <p class="nom">AeroSafe</p>
+        <p class="phrase">Suivre les vols et repérer ceux qui sortent de l'ordinaire.</p>
+        <p class="source">Données de vol : OpenSky Network</p>
+    </div>
+
+</aside>
+
+<main class="formulaire">
+
+    <form id="loginForm">
+
+        <h1>Connexion</h1>
+        <p class="intro">Connectez-vous pour rechercher un avion ou ouvrir le tableau de bord.</p>
+
+        <label for="email">Adresse e-mail</label>
+        <input type="email" id="email" autocomplete="username" required>
+
+        <label for="password">Mot de passe</label>
+        <input type="password" id="password" autocomplete="current-password" required>
+
+        <button type="submit">Se connecter</button>
+
+        <p id="error" role="alert"></p>
+
+        <p class="autre">Pas encore de compte ? <a href="inscription.html">Créer un compte</a></p>
+
+    </form>
+
+</main>
+
+<script src="api.js?v=1.2.0"></script>
+<script>
+
+const api = new ClientApi();
+
+document.getElementById("loginForm").addEventListener("submit", async function (event) {
+
+    event.preventDefault();
+
+    const email = document.getElementById("email").value;
+    const motDePasse = document.getElementById("password").value;
+    const erreur = document.getElementById("error");
+
+    erreur.textContent = "";
+
+    try {
+
+        // Le mot de passe est vérifié par le serveur (POST /login), jamais dans la page
+        const compte = await api.connecter(email, motDePasse);
+
+        if (compte === null) {
+            erreur.textContent = "Adresse e-mail ou mot de passe incorrect.";
+        } else if (compte.role === "superviseur") {
+            window.location.href = "dashboard.html";
+        } else {
+            window.location.href = "recherche.html";
+        }
+
+    } catch (probleme) {
+        erreur.textContent = "La connexion n'a pas abouti. Vérifiez que l'application est lancée, puis réessayez.";
     }
 
     patienter(true);

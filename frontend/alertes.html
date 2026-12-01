@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AeroSafe - Alertes</title>
+    <link rel="stylesheet" href="aerosafe.css?v=1.2.0">
+</head>
+<body>
+
+<main>
+
+    <div class="entete">
+        <div>
+            <h1>Alertes</h1>
+            <p class="intro">Une alerte n'est jamais supprimée : une fois vérifiée, elle passe de « en cours » à « traitée ».</p>
+        </div>
+    </div>
+
+    <p id="annonce" class="annonce cache" role="status"></p>
+
+    <section class="panneau">
+        <div class="corps">
+            <form class="filtres" id="filtres">
+                <label class="champ">Règle
+                    <select id="regle">
+                        <option value="">Toutes</option>
+                    </select>
+                </label>
+                <label class="champ">Statut
+                    <select id="statut">
+                        <option value="">Tous</option>
+                        <option value="en cours">En cours</option>
+                        <option value="traitée">Traitée</option>
+                    </select>
+                </label>
+                <label class="champ">Gravité
+                    <select id="gravite">
+                        <option value="">Toutes</option>
+                        <option value="critical">Critique</option>
+                        <option value="warning">Avertissement</option>
+                    </select>
+                </label>
+                <label class="champ">Code ICAO24 de l'avion
+                    <input type="text" id="icao24" maxlength="6" placeholder="39bd24">
+                </label>
+                <button type="button" class="bouton second" id="effacer">Retirer les filtres</button>
+            </form>
+        </div>
+    </section>
+
+    <section class="panneau">
+        <div class="titre">
+            <h2 id="compteur">Lecture des alertes…</h2>
+        </div>
+        <div class="defilement">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Avion</th>
+                        <th>Règle</th>
+                        <th>Gravité</th>
+                        <th>Explication</th>
+                        <th class="nombre">Valeur</th>
+                        <th class="nombre">Seuil</th>
+                        <th>Statut</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="alertes">
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</main>
+
+<script src="api.js?v=1.2.0"></script>
+<script src="interface.js?v=1.2.0"></script>
+<script>
+
+/** Page des alertes : filtres par règle, statut, gravité et avion ; marquer une alerte traitée. */
+class PageAlertes {
+
+    constructor() {
+        this.api = new ClientApi();
+        this.page = new PageAeroSafe(this.api, "alertes", "superviseur");
+        this.champs = ["regle", "statut", "gravite", "icao24"];
+        this.limite = 200;
+    }
+
+    async demarrer() {
+
+        if (await this.page.ouvrir() === null) {
+            return;
+        }
+
+        await this.remplirRegles();
+        this.lireAdresse();
+
+        this.champs.forEach((champ) => {
+            document.getElementById(champ).addEventListener("change", () => this.charger());
+        });
+        document.getElementById("filtres").addEventListener("submit", (event) => {
+            event.preventDefault();
+            this.charger();
+        });
+        document.getElementById("effacer").addEventListener("click", () => {
+            this.champs.forEach((champ) => { document.getElementById(champ).value = ""; });
+            this.charger();
+        });
+
+        this.charger();
+
+    }
+
+    /** La liste des règles vient de l'API ; l'IA s'y ajoute, car elle produit aussi des alertes. */
+    async remplirRegles() {
+
+        let regles = [];
+        try {
+            regles = await this.api.appeler("/rules") || [];
+        } catch (erreur) {
+            regles = [];
+        }
+
+        const liste = document.getElementById("regle");
+        regles.map((regle) => regle.nom_regle).concat(["IA"]).forEach((code) => {
+            const option = document.createElement("option");
+            option.value = code;
+            option.textContent = code;
+            liste.appendChild(option);
+        });
+
+    }
+
+    /** alertes.html?regle=IA ouvre la page avec le filtre déjà posé. */
+    lireAdresse() {
+
+        const parametres = new URLSearchParams(window.location.search);
+        this.champs.forEach((champ) => {
+            if (parametres.has(champ)) {
+                document.getElementById(champ).value = parametres.get(champ);
+            }
+        });
+
+    }
+
+    async charger() {
+
+        const requete = new URLSearchParams({ limite: this.limite });
+        this.champs.forEach((champ) => {
+            const valeur = document.getElementById(champ).value.trim();
+            if (valeur !== "") {
+                requete.set(champ, valeur);
+            }
+        });
+
+        try {
+            const alertes = await this.api.appeler("/alerts?" + requete.toString());
+            if (alertes !== null) {
+                this.page.effacerAnnonce();
+                this.afficher(alertes);
+            }
+        } catch (erreur) {
+            this.page.annoncer(PageAeroSafe.messageErreur(erreur), "erreur");
+        }
+
+    }
+
+    afficher(alertes) {
+
+        const tbody = document.getElementById("alertes");
+        tbody.textContent = "";
+        alertes.forEach((alerte) => this.remplirLigne(tbody.insertRow(), alerte));
+
+        if (alertes.length === 0) {
+            const cellule = tbody.insertRow().insertCell();
+            cellule.colSpan = 9;
+            cellule.className = "vide";
+            cellule.textContent = "Aucune alerte ne correspond à ces filtres.";
+        }
+
+        document.getElementById("compteur").textContent =
+            alertes.length === 0 ? "Aucune alerte"
+            : alertes.length === 1 ? "1 alerte"
+            : alertes.length === this.limite ? "Les " + this.limite + " alertes les plus récentes"
+            : alertes.length + " alertes";
+
+    }
+
+    remplirLigne(ligne, alerte) {
+
+        ligne.textContent = "";
+        ligne.insertCell().textContent = Format.dateHeure(alerte.date_heure);
+        ligne.insertCell().appendChild(Etiquette.lienAvion(alerte.icao24, alerte.callsign));
+        ligne.insertCell().appendChild(Etiquette.regle(alerte.nom_regle));
+        ligne.insertCell().appendChild(Etiquette.gravite(alerte.gravite));
+        ligne.insertCell().textContent = alerte.message;
+
+        const valeur = ligne.insertCell();
+        valeur.className = "nombre";
+        valeur.textContent = Format.nombre(alerte.valeur_observee, "", 2);
+        const seuil = ligne.insertCell();
+        seuil.className = "nombre";
+        seuil.textContent = Format.nombre(alerte.seuil, "", 2);
+
+        ligne.insertCell().appendChild(Etiquette.statutAlerte(alerte.statut));
+
+        const enCours = alerte.statut === "en cours";
+        const bouton = document.createElement("button");
+        bouton.type = "button";
+        bouton.className = enCours ? "bouton petit" : "bouton petit second";
+        bouton.textContent = enCours ? "Marquer traitée" : "Rouvrir";
+        bouton.addEventListener("click", () => this.changerStatut(ligne, alerte, enCours ? "traitée" : "en cours"));
+        ligne.insertCell().appendChild(bouton);
+
+    }
+
+    async changerStatut(ligne, alerte, statut) {
+
+        try {
+            const modifiee = await this.api.envoyer("PATCH", "/alerts/" + alerte.id, { statut: statut });
+            if (modifiee !== null) {
+                this.page.effacerAnnonce();
+                this.remplirLigne(ligne, modifiee);
+            }
+        } catch (erreur) {
+            this.page.annoncer(PageAeroSafe.messageErreur(erreur), "erreur");
+        }
+
+    }
+
+}
+
+new PageAlertes().demarrer();
+
+</script>
+
+</body>
+</html>
