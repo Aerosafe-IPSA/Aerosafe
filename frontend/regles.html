@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AeroSafe - Règles</title>
+    <link rel="stylesheet" href="aerosafe.css?v=1.2.0">
+</head>
+<body>
+
+<main>
+
+    <div class="entete">
+        <div>
+            <h1>Règles de détection</h1>
+            <p class="intro">Chaque règle compare les données d'un avion en vol à son seuil. Un réglage modifié s'applique dès la collecte suivante, sans redémarrer l'application.</p>
+        </div>
+    </div>
+
+    <p id="annonce" class="annonce cache" role="status"></p>
+
+    <section class="panneau">
+        <div class="defilement">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Règle</th>
+                        <th>Ce qu'elle surveille</th>
+                        <th>Seuil</th>
+                        <th>Gravité</th>
+                        <th>État</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="regles">
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</main>
+
+<script src="api.js?v=1.2.0"></script>
+<script src="interface.js?v=1.2.0"></script>
+<script>
+
+/** Page des règles : le superviseur modifie un seuil, une gravité, ou désactive une règle. */
+class PageRegles {
+
+    constructor() {
+        this.api = new ClientApi();
+        this.page = new PageAeroSafe(this.api, "regles", "superviseur");
+    }
+
+    async demarrer() {
+
+        if (await this.page.ouvrir() === null) {
+            return;
+        }
+
+        try {
+            const regles = await this.api.appeler("/rules");
+            const tbody = document.getElementById("regles");
+            (regles || []).forEach((regle) => this.remplirLigne(tbody.insertRow(), regle));
+        } catch (erreur) {
+            this.page.annoncer(PageAeroSafe.messageErreur(erreur), "erreur");
+        }
+
+    }
+
+    remplirLigne(ligne, regle) {
+
+        ligne.textContent = "";
+        ligne.insertCell().appendChild(Etiquette.regle(regle.nom_regle));
+
+        const description = ligne.insertCell();
+        description.className = "regle-description";
+        description.textContent = regle.description;
+
+        const seuil = document.createElement("input");
+        seuil.type = "number";
+        seuil.min = "0";
+        seuil.step = "any";
+        seuil.value = regle.seuil;
+        seuil.setAttribute("aria-label", "Seuil de la règle " + regle.nom_regle);
+        const zoneSeuil = Etiquette.creer("", "seuil");
+        zoneSeuil.appendChild(seuil);
+        zoneSeuil.append(regle.unite);
+        ligne.insertCell().appendChild(zoneSeuil);
+
+        const gravite = document.createElement("select");
+        gravite.setAttribute("aria-label", "Gravité de la règle " + regle.nom_regle);
+        [["critical", "Critique"], ["warning", "Avertissement"]].forEach(([valeur, texte]) => {
+            const option = document.createElement("option");
+            option.value = valeur;
+            option.textContent = texte;
+            gravite.appendChild(option);
+        });
+        gravite.value = regle.gravite;
+        ligne.insertCell().appendChild(gravite);
+
+        const active = document.createElement("input");
+        active.type = "checkbox";
+        active.checked = regle.active;
+        const interrupteur = document.createElement("label");
+        interrupteur.className = "interrupteur";
+        interrupteur.appendChild(active);
+        interrupteur.append("Active");
+        ligne.insertCell().appendChild(interrupteur);
+
+        const bouton = document.createElement("button");
+        bouton.type = "button";
+        bouton.className = "bouton petit";
+        bouton.textContent = "Enregistrer";
+        bouton.disabled = true;
+        ligne.insertCell().appendChild(bouton);
+
+        // Le bouton ne s'active que si un réglage diffère de ce qui est enregistré
+        const comparer = () => {
+            bouton.disabled = Number(seuil.value) === regle.seuil
+                && gravite.value === regle.gravite
+                && active.checked === regle.active;
+        };
+        [seuil, gravite, active].forEach((champ) => champ.addEventListener("input", comparer));
+
+        bouton.addEventListener("click", () => this.enregistrer(ligne, regle, {
+            seuil: Number(seuil.value),
+            gravite: gravite.value,
+            active: active.checked
+        }));
+
+    }
+
+    async enregistrer(ligne, regle, reglages) {
+
+        if (!(reglages.seuil > 0)) {
+            this.page.annoncer("Le seuil de " + regle.nom_regle + " doit être un nombre supérieur à zéro.", "erreur");
+            return;
+        }
+
+        try {
+            const enregistree = await this.api.envoyer("PATCH", "/rules/" + regle.nom_regle, reglages);
+            if (enregistree !== null) {
+                this.remplirLigne(ligne, enregistree);
+                this.page.annoncer(
+                    enregistree.nom_regle + " enregistrée. Le réglage s'applique à la prochaine collecte.", "succes");
+            }
+        } catch (erreur) {
+            this.page.annoncer(PageAeroSafe.messageErreur(erreur), "erreur");
+        }
+
+    }
+
+}
+
+new PageRegles().demarrer();
+
+</script>
+
+</body>
+</html>

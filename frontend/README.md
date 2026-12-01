@@ -1,49 +1,72 @@
 # Frontend
 
-Interface web : connexion, recherche, fiche avion et tableau de bord (carte Leaflet).
+Interface web : connexion, recherche, fiche avion, et pour le superviseur tableau de bord, alertes, règles et comptes.
 
 Les pages sont servies par l'API, sous `/app`. Une fois l'API lancée (`uvicorn backend.main:app --reload`), ouvrir http://127.0.0.1:8000/ : la racine renvoie vers la page de connexion.
 
 ## Les pages
 
-| Page | Accès | Données demandées à l'API |
-|---|---|---|
-| `login.html` | tout le monde | `POST /login` ; un superviseur arrive sur le dashboard, un utilisateur sur la recherche |
-| `inscription.html` | tout le monde | `POST /register` : crée un compte utilisateur, puis le connecte |
-| `recherche.html` | compte connecté | `GET /aircraft?q=` à chaque frappe ; le code d'un avion mène à sa fiche |
-| `fiche-avion.html?icao24=39bd24` | compte connecté | Fiche, trajet et alertes de l'avion ; `?demo` affiche un vol fictif sans appeler l'API |
-| `dashboard.html` | superviseur | `GET /stats`, `GET /alerts` et `GET /aircraft`, rechargés chaque minute |
+| Page | Accès | Ce qu'elle fait | Données demandées à l'API |
+|---|---|---|---|
+| `login.html` | tout le monde | Connexion ; un superviseur arrive sur le tableau de bord, un utilisateur sur la recherche | `POST /login` |
+| `inscription.html` | tout le monde | Crée un compte utilisateur, puis le connecte | `POST /register` |
+| `recherche.html` | compte connecté | Recherche par code ICAO24 ou indicatif, filtre par statut | `GET /aircraft?q=` à chaque frappe |
+| `fiche-avion.html?icao24=39bd24` | compte connecté | Dernier état, trajet sur la carte, courbes, statistiques de vol et alertes de l'avion ; `?demo` affiche un vol fictif sans appeler l'API | `GET /aircraft/{icao24}`, `/trajectory`, `/stats`, `/alerts` |
+| `dashboard.html` | superviseur | Chiffres clés, alertes par règle, analyse par IA, carte, dernières alertes ; rechargé chaque minute | `GET /stats`, `/alerts`, `/aircraft`, `/ia` ; `POST /ia/analyse` |
+| `alertes.html` | superviseur | Filtrer les alertes (règle, statut, gravité, avion) et les marquer traitées (BF-08) | `GET /alerts`, `PATCH /alerts/{id}` |
+| `regles.html` | superviseur | Modifier un seuil ou une gravité, activer ou désactiver une règle (BF-09) | `GET /rules`, `PATCH /rules/{code}` |
+| `comptes.html` | superviseur | Voir les comptes, nommer un superviseur | `GET /users`, `PATCH /users/{email}` |
 
-Les textes venus de l'API sont toujours placés dans la page avec `textContent` (ou échappés), jamais collés tels quels dans du HTML.
+Le bandeau n'affiche à chacun que les pages auxquelles il a droit : un utilisateur ne voit que la recherche. Ce n'est qu'un confort : c'est l'API qui refuse les données (403) à un compte qui n'a pas le rôle.
 
-## Appeler l'API depuis une page
+## Les fichiers communs
 
-Toutes les pages utilisent la classe `ClientApi` de `api.js`, qui envoie le jeton de connexion avec chaque requête :
+| Fichier | Rôle |
+|---|---|
+| `api.js` | Classe `ClientApi` : garde le jeton de connexion et l'envoie avec chaque requête |
+| `interface.js` | Classes `PageAeroSafe` (connexion exigée, bandeau, messages), `Etiquette` (statuts, règles, gravité) et `Format` (nombres, dates, durées) |
+| `aerosafe.css` | Style des pages de l'application |
+| `connexion.css` | Style des pages de connexion et d'inscription |
+| `vendor/` | Leaflet (cartes) et Chart.js (courbes), servis par l'application : voir `vendor/README.md` |
+
+Chaque page est une classe (`PageRecherche`, `PageDashboard`, `PageAlertes`…) qui se sert de ces fichiers :
 
 ```html
-<script src="api.js?v=1.1.0"></script>
+<link rel="stylesheet" href="aerosafe.css?v=1.2.0">
+<script src="api.js?v=1.2.0"></script>
+<script src="interface.js?v=1.2.0"></script>
 <script>
-const api = new ClientApi();
+class PageExemple {
+  constructor() {
+    this.api = new ClientApi();
+    // Deuxième valeur : la page à souligner dans le bandeau.
+    // Troisième valeur, facultative : "superviseur" pour réserver la page.
+    this.page = new PageAeroSafe(this.api, "recherche");
+  }
 
-async function afficher() {
-  const compte = await api.exigerConnexion();
-  const avions = await api.appeler("/aircraft?q=afr");
+  async demarrer() {
+    if (await this.page.ouvrir() === null) {
+      return;
+    }
+    const avions = await this.api.appeler("/aircraft?q=afr");
+  }
 }
 
-afficher();
+new PageExemple().demarrer();
 </script>
 ```
 
-| Méthode | Rôle |
+| Méthode de `ClientApi` | Rôle |
 |---|---|
 | `inscrire(email, motDePasse)` | Crée un compte utilisateur ; renvoie `null` si c'est fait, sinon le message à afficher |
 | `connecter(email, motDePasse)` | Connecte la personne ; renvoie son compte (`email`, `role`) ou `null` si les identifiants sont faux |
-| `exigerConnexion(role)` | À appeler au chargement d'une page protégée ; renvoie vers la connexion sans jeton valide |
-| `appeler(chemin)` | Appelle une route de l'API ; renvoie `null` si la ressource n'existe pas |
+| `exigerConnexion(role)` | Renvoie le compte connecté ; renvoie vers la connexion sans jeton valide |
+| `appeler(chemin)` | Lit une route de l'API ; renvoie `null` si la ressource n'existe pas |
+| `envoyer(methode, chemin, corps)` | Envoie une modification (`POST` ou `PATCH`) |
 | `deconnecter()` | Oublie le jeton et revient à la connexion |
 
-Le `?v=1.1.0` qui suit `api.js` oblige le navigateur à charger la version en cours plutôt qu'une ancienne copie : changer ce numéro quand `api.js` reçoit une nouvelle méthode.
+## Trois règles
 
-Les pages de connexion et d'inscription partagent la feuille de style `connexion.css`.
-
-Aucun mot de passe ne doit figurer dans une page : la vérification se fait côté serveur, par `POST /login`.
+- Un texte venu de l'API est toujours placé dans la page avec `textContent`, jamais collé dans du HTML.
+- Aucun mot de passe ne figure dans une page : la vérification se fait côté serveur, par `POST /login`.
+- Le `?v=1.2.0` qui suit les fichiers communs oblige le navigateur à charger la version en cours plutôt qu'une ancienne copie : changer ce numéro quand l'un d'eux change.

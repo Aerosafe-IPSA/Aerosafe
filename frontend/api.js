@@ -4,6 +4,16 @@
  * Il garde le jeton reçu à la connexion et l'envoie avec chaque requête.
  * Exemple : const api = new ClientApi(); const avions = await api.appeler("/aircraft?q=afr");
  */
+
+/** Erreur renvoyée par l'API : son code HTTP et, s'il existe, le détail donné par le serveur. */
+class ErreurApi extends Error {
+  constructor(statut, chemin, detail) {
+    super("Erreur de l'API (" + statut + ") sur " + chemin);
+    this.statut = statut;
+    this.detail = detail;
+  }
+}
+
 class ClientApi {
   constructor() {
     this.cleJeton = "aerosafe.jeton";
@@ -62,18 +72,36 @@ class ClientApi {
   }
 
   /**
-   * Appelle une route de l'API et renvoie sa réponse (objet ou liste).
+   * Lit une route de l'API et renvoie sa réponse (objet ou liste).
    * Sans jeton valide, renvoie vers la page de connexion.
    * Renvoie null si la ressource n'existe pas (404).
    */
   async appeler(chemin) {
+    return this._requete("GET", chemin);
+  }
+
+  /**
+   * Envoie une modification à l'API (méthode "POST" ou "PATCH") et renvoie sa réponse.
+   * Exemple : await api.envoyer("PATCH", "/alerts/12", { statut: "traitée" });
+   */
+  async envoyer(methode, chemin, corps) {
+    return this._requete(methode, chemin, corps);
+  }
+
+  async _requete(methode, chemin, corps) {
     if (!this.jeton) {
       this.deconnecter();
       return null;
     }
-    const reponse = await fetch(chemin, {
+    const options = {
+      method: methode,
       headers: { Authorization: "Bearer " + this.jeton },
-    });
+    };
+    if (corps !== undefined) {
+      options.headers["Content-Type"] = "application/json";
+      options.body = JSON.stringify(corps);
+    }
+    const reponse = await fetch(chemin, options);
     if (reponse.status === 401) {
       this.deconnecter();
       return null;
@@ -82,7 +110,14 @@ class ClientApi {
       return null;
     }
     if (!reponse.ok) {
-      throw new Error("Erreur de l'API (" + reponse.status + ") sur " + chemin);
+      let detail = "";
+      try {
+        const contenu = await reponse.json();
+        detail = typeof contenu.detail === "string" ? contenu.detail : "";
+      } catch (erreur) {
+        detail = "";
+      }
+      throw new ErreurApi(reponse.status, chemin, detail);
     }
     return reponse.json();
   }
