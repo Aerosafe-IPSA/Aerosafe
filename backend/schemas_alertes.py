@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Optional
+from typing import Literal, Optional
 
 from pydantic import BaseModel
 
@@ -11,6 +11,7 @@ from pydantic import BaseModel
 class AlerteVue(BaseModel):
     """Une alerte telle qu'elle est affichée dans l'interface."""
 
+    id: int
     icao24: str
     callsign: Optional[str]
     nom_regle: str
@@ -19,6 +20,13 @@ class AlerteVue(BaseModel):
     seuil: float
     message: str
     statut: str
+    gravite: str
+
+
+class ChangementStatut(BaseModel):
+    """Corps de la requête PATCH /alerts/{id} : le nouveau statut de l'alerte."""
+
+    statut: Literal["en cours", "traitée"]
 
 
 class Statistiques(BaseModel):
@@ -26,4 +34,5 @@ class Statistiques(BaseModel):
 
     aeronefs_suivis: int
     alertes: int
+    alertes_en_cours: int
     alertes_par_regle: dict[str, int]

@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from typing import Optional
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, HTTPException, Query
 
 from backend.depot_alertes import DepotAlertes
-from backend.schemas_alertes import AlerteVue, Statistiques
+from backend.schemas_alertes import AlerteVue, ChangementStatut, Statistiques
 
 
 class ApiAlertes:
@@ -33,6 +33,13 @@ class ApiAlertes:
             methods=["GET"],
             response_model=list[AlerteVue],
             summary="Alertes les plus récentes, tous aéronefs confondus",
+        )
+        self._routeur.add_api_route(
+            "/alerts/{alerte_id}",
+            self.changer_statut,
+            methods=["PATCH"],
+            response_model=AlerteVue,
+            summary="Marquer une alerte comme traitée, ou la remettre en cours",
         )
         self._routeur.add_api_route(
             "/stats",
@@ -66,9 +73,23 @@ class ApiAlertes:
         icao24: Optional[str] = Query(
             None, description="Pour ne garder que les alertes d'un aéronef"
         ),
+        regle: Optional[str] = Query(None, description="Code de la règle : R1 à R5"),
+        statut: Optional[str] = Query(None, description="« en cours » ou « traitée »"),
+        gravite: Optional[str] = Query(None, description="« warning » ou « critical »"),
     ) -> list[AlerteVue]:
-        """Renvoie les alertes, de la plus récente à la plus ancienne."""
-        return self._depot.lister(icao24, limite)
+        """Renvoie les alertes filtrées, de la plus récente à la plus ancienne."""
+        return self._depot.lister(icao24, limite, regle, statut, gravite)
+
+    def changer_statut(self, alerte_id: int, donnees: ChangementStatut) -> AlerteVue:
+        """Marque une alerte comme traitée, ou la remet en cours.
+
+        Raises:
+            HTTPException: 404 si l'alerte n'existe pas.
+        """
+        alerte = self._depot.changer_statut(alerte_id, donnees.statut)
+        if alerte is None:
+            raise HTTPException(status_code=404, detail="Alerte inconnue")
+        return alerte
 
     def statistiques(self) -> Statistiques:
         """Renvoie le nombre d'aéronefs suivis et d'alertes, au total et par règle."""

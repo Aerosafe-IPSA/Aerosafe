@@ -12,16 +12,22 @@ INTERVALLE_MAX = 90.0
 class R4VariationVitesse(Regle):
     """Règle R4 : écart de vitesse entre les deux dernières observations dépasse 51 m/s."""
 
-    def __init__(self, seuil: float = 51.0) -> None:
+    def __init__(self, seuil: float = 51.0, gravite: str = "critical") -> None:
         """Crée la règle avec son seuil en m/s."""
-        super().__init__("R4", seuil)
+        super().__init__(
+            "R4",
+            seuil,
+            gravite,
+            "Variation importante de vitesse entre deux observations",
+            "m/s",
+        )
 
     def evaluer(self, aeronef: Aeronef) -> Alerte | None:
         """Renvoie une alerte si la variation de vitesse dépasse le seuil."""
-        etat = aeronef.derniere_position()
+        etat = self._etat_en_vol(aeronef)
         precedent = aeronef.etat_precedent()
 
-        if etat is None or precedent is None:
+        if etat is None or precedent is None or precedent.au_sol:
             return None
         if etat.vitesse is None or precedent.vitesse is None:
             return None

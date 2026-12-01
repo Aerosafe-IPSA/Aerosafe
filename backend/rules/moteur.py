@@ -19,10 +19,33 @@ class MoteurRegles:
         """Crée le moteur avec les règles données, ou les cinq règles par défaut."""
         self.regles = regles if regles is not None else self.regles_par_defaut()
 
+    def ajouter_regle(self, regle: Regle) -> None:
+        """Ajoute une règle au moteur, sans toucher aux autres (BNF-07)."""
+        self.regles.append(regle)
+
+    def configurer(self, configurations: list) -> None:
+        """Applique aux règles les réglages choisis par le superviseur.
+
+        Args:
+            configurations: objets portant ``nom_regle``, ``seuil``, ``gravite`` et
+                ``active``, tels que les renvoie ``DepotRegles.lister()``. Une règle
+                sans configuration garde ses réglages.
+        """
+        par_nom = {c.nom_regle: c for c in configurations}
+        for regle in self.regles:
+            configuration = par_nom.get(regle.nom)
+            if configuration is None:
+                continue
+            regle.modifier_seuil(configuration.seuil)
+            regle.modifier_gravite(configuration.gravite)
+            regle.activer(configuration.active)
+
     def analyser(self, aeronef: Aeronef) -> list[Alerte]:
-        """Applique chaque règle et renvoie la liste des alertes déclenchées."""
+        """Applique chaque règle active et renvoie la liste des alertes déclenchées."""
         alertes = []
         for regle in self.regles:
+            if not regle.active:
+                continue
             alerte = regle.evaluer(aeronef)
             if alerte is not None:
                 alertes.append(alerte)

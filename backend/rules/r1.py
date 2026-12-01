@@ -10,13 +10,19 @@ from collector.modeles import Aeronef
 class R1DelaiContact(Regle):
     """Règle R1 : aucun contact radio depuis plus de 5 minutes."""
 
-    def __init__(self, seuil: float = 300.0) -> None:
+    def __init__(self, seuil: float = 300.0, gravite: str = "critical") -> None:
         """Crée la règle avec son seuil en secondes."""
-        super().__init__("R1", seuil)
+        super().__init__(
+            "R1",
+            seuil,
+            gravite,
+            "Perte de contact : plus aucun message reçu",
+            "s",
+        )
 
     def evaluer(self, aeronef: Aeronef) -> Alerte | None:
         """Renvoie une alerte si le délai depuis le dernier contact dépasse le seuil."""
-        etat = aeronef.derniere_position()
+        etat = self._etat_en_vol(aeronef)
         if etat is None or etat.last_contact is None:
             return None
         valeur = (etat.horodatage - etat.last_contact).total_seconds()
