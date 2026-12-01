@@ -11,9 +11,11 @@ from fastapi.staticfiles import StaticFiles
 from backend.api_aeronefs import ApiAeronefs
 from backend.api_alertes import ApiAlertes
 from backend.api_connexion import ApiConnexion
+from backend.api_regles import ApiRegles
 from backend.bdd import BaseDeDonnees
 from backend.depot_aeronefs import DepotAeronefs
 from backend.depot_alertes import DepotAlertes
+from backend.depot_regles import DepotRegles
 from backend.depot_utilisateurs import DepotUtilisateurs
 
 
@@ -57,6 +59,10 @@ class ApplicationAeroSafe:
         self._app.include_router(alertes.routeur_aeronef, dependencies=compte_connecte)
         self._app.include_router(
             alertes.routeur,
+            dependencies=[Depends(connexion.garde_superviseur.verifier)],
+        )
+        self._app.include_router(
+            ApiRegles(DepotRegles(self._base)).routeur,
             dependencies=[Depends(connexion.garde_superviseur.verifier)],
         )
 
