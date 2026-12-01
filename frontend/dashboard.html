@@ -1,142 +1,320 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Dashboard AeroSafe</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AeroSafe · Dashboard superviseur</title>
+    <link rel="stylesheet" href="css/aerosafe.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 
-<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+    <style>
+        .grille-dash { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 16px; }
+        .panneau-carte { display: flex; flex-direction: column; }
+        #carte { flex: 1; min-height: 520px; }
 
-<style>
+        .filtres { display: flex; gap: 10px; flex-wrap: wrap; padding: 0 18px 14px; }
+        .filtres label { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 140px; color: var(--encre-2); font-size: 12px; }
+        .filtres .saisie { height: 34px; font-size: 13px; }
 
-body{
-    font-family: Arial, sans-serif;
-    background:#f4f4f4;
-    margin:20px;
-}
+        .actualisation { display: flex; align-items: center; gap: 8px; }
+        .point-direct { width: 8px; height: 8px; border-radius: 50%; background: #5fd39a; box-shadow: 0 0 0 0 rgba(95, 211, 154, .6); animation: direct 2s infinite; }
+        .point-direct.arret { background: #ff6b5e; animation: none; }
+        @keyframes direct { 70% { box-shadow: 0 0 0 7px rgba(95, 211, 154, 0); } 100% { box-shadow: 0 0 0 0 rgba(95, 211, 154, 0); } }
 
-h1{
-    text-align:center;
-}
-
-.stats{
-    display:flex;
-    gap:20px;
-    margin-bottom:20px;
-}
-
-.card{
-    flex:1;
-    background:white;
-    padding:20px;
-    border-radius:10px;
-    text-align:center;
-    box-shadow:0 0 8px rgba(0,0,0,0.1);
-}
-
-table{
-    width:100%;
-    border-collapse:collapse;
-    background:white;
-    margin-top:20px;
-}
-
-th, td{
-    border:1px solid #ddd;
-    padding:10px;
-}
-
-th{
-    background:#0078d4;
-    color:white;
-}
-
-#map{
-    height:400px;
-    margin-top:20px;
-    border-radius:10px;
-}
-
-</style>
+        @media (max-width: 1100px) {
+            .grille-dash { grid-template-columns: minmax(0, 1fr); }
+            #carte { min-height: 420px; }
+        }
+    </style>
 </head>
-
 <body>
 
-<h1>Dashboard Superviseur AeroSafe</h1>
+<section class="hero">
+    <div class="hero-contenu">
+        <div class="hero-ligne">
+            <div>
+                <h1>Dashboard superviseur</h1>
+                <p class="sous-titre">Vue d'ensemble des aéronefs suivis et des alertes en cours.</p>
+            </div>
+            <div class="actualisation discret">
+                <span class="point-direct" id="point-direct"></span>
+                <span id="mise-a-jour">Chargement…</span>
+                <button class="bouton secondaire" type="button" id="actualiser" style="height:32px;font-size:13px">Actualiser</button>
+            </div>
+        </div>
+    </div>
+</section>
 
-<div class="stats">
-
-    <div class="card">
-        <h2>4</h2>
-        <p>Avions suivis</p>
+<main class="sur-hero">
+    <div class="tuiles">
+        <div class="panneau tuile">
+            <span class="icone"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 15.5v-2l-8-5V3.2a1.5 1.5 0 0 0-3 0v5.3l-8 5v2l8-2.5v5.2l-2 1.5V21l3.5-1 3.5 1v-1.3l-2-1.5V13z"/></svg></span>
+            <small>Aéronefs suivis</small><b id="nb-avions">—</b>
+        </div>
+        <div class="panneau tuile ok">
+            <span class="icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span>
+            <small>En vol</small><b id="nb-vol">—</b>
+        </div>
+        <div class="panneau tuile rouge">
+            <span class="icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 8.8a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 20h.01M3 3l18 18"/></svg></span>
+            <small>Contact perdu</small><b id="nb-contact-perdu">—</b>
+        </div>
+        <div class="panneau tuile rouge">
+            <span class="icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></span>
+            <small>Alertes en cours</small><b id="nb-alertes">—</b>
+        </div>
     </div>
 
-    <div class="card">
-        <h2>2</h2>
-        <p>Alertes actives</p>
+    <div id="message" hidden></div>
+
+    <div class="grille-dash">
+        <section class="panneau panneau-carte">
+            <div class="panneau-titre">
+                <h2>Carte des aéronefs</h2>
+                <div class="legende">
+                    <span><i style="background:#12355b"></i>En vol</span>
+                    <span><i style="background:#7b8794"></i>Au sol</span>
+                    <span><i style="background:#c0342b"></i>En alerte</span>
+                </div>
+            </div>
+            <div id="carte" class="carte"></div>
+        </section>
+
+        <section class="panneau">
+            <div class="panneau-titre">
+                <h2>Alertes en cours</h2>
+                <span class="discret">Plus récentes d'abord</span>
+            </div>
+            <div class="filtres">
+                <label>Règle
+                    <select class="saisie" id="filtre-regle"><option value="">Toutes</option></select>
+                </label>
+                <label>Aéronef
+                    <select class="saisie" id="filtre-avion"><option value="">Tous</option></select>
+                </label>
+            </div>
+            <div class="tableau-defilant">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Heure</th>
+                            <th>Aéronef</th>
+                            <th>Règle</th>
+                            <th class="num">Observé</th>
+                            <th class="num">Seuil</th>
+                            <th aria-label="Fiche"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="alertes">
+                        <tr><td colspan="6"><span class="squelette"></span></td></tr>
+                        <tr><td colspan="6"><span class="squelette"></span></td></tr>
+                        <tr><td colspan="6"><span class="squelette"></span></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
     </div>
+</main>
 
-</div>
-
-<h2>Tableau des alertes</h2>
-
-<table>
-
-<thead>
-<tr>
-<th>Code</th>
-<th>Alerte</th>
-<th>Niveau</th>
-</tr>
-</thead>
-
-<tbody>
-
-<tr>
-<td>AF001</td>
-<td>Altitude élevée</td>
-<td>Élevé</td>
-</tr>
-
-<tr>
-<td>LH303</td>
-<td>Maintenance requise</td>
-<td>Moyen</td>
-</tr>
-
-</tbody>
-
-</table>
-
-<h2>Carte des avions</h2>
-
-<div id="map"></div>
-
-<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
-
+<script src="js/commun.js"></script>
+<script src="js/demo.js"></script>
 <script>
+"use strict";
 
-var map = L.map('map').setView([48.8566,2.3522],5);
+const session = exigerSession("superviseur");
 
-L.tileLayer(
-'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-{
-attribution:'© OpenStreetMap'
+/** Nombre maximal d'avions lus (limite de la route /aircraft). */
+const MAX_AVIONS = 200;
+/** Intervalle d'actualisation automatique. */
+const ACTUALISATION_MS = 30000;
+
+const zoneMessage = document.getElementById("message");
+const filtreRegle = document.getElementById("filtre-regle");
+const filtreAvion = document.getElementById("filtre-avion");
+
+let carte = null;
+let calqueAvions = null;
+let donnees = { avions: [], alertes: null };
+let dateDonnees = null;
+let premierAffichage = true;
+
+
+// ---------- Données ----------
+
+async function chargerDepuisApi() {
+    const avions = (await lireApi("/aircraft?limite=" + MAX_AVIONS)) || [];
+
+    // La liste ne donne pas la position : on la lit dans la fiche de chaque avion
+    await Promise.all(avions.map(async avion => {
+        if (avion.latitude != null) return;
+        try {
+            const fiche = await lireApi("/aircraft/" + encodeURIComponent(avion.icao24));
+            const position = fiche && fiche.derniere_position;
+            if (position) Object.assign(avion, { latitude: position.latitude, longitude: position.longitude, cap: position.cap });
+        } catch (erreur) {
+            if (erreur.statut === 401) throw erreur;
+            // Sans fiche, l'avion reste compté mais n'apparaît pas sur la carte
+        }
+    }));
+
+    return { avions, alertes: await lireApiOptionnelle("/alerts") };
 }
-).addTo(map);
 
-L.marker([48.8566,2.3522]).addTo(map)
-.bindPopup("AF001");
+async function charger() {
+    return session.demo ? { avions: Demo.avions, alertes: Demo.alertes } : chargerDepuisApi();
+}
 
-L.marker([45.7640,4.8357]).addTo(map)
-.bindPopup("LH303");
 
-L.marker([43.6047,1.4442]).addTo(map)
-.bindPopup("BA202");
+// ---------- Chiffres ----------
 
-L.marker([50.6292,3.0573]).addTo(map)
-.bindPopup("IB404");
+function afficherChiffres({ avions, alertes }) {
+    const compter = statut => avions.filter(avion => avion.statut === statut).length;
+    document.getElementById("nb-avions").textContent = FORMAT_NOMBRE.format(avions.length);
+    document.getElementById("nb-vol").textContent = FORMAT_NOMBRE.format(compter("En vol"));
+    document.getElementById("nb-contact-perdu").textContent = FORMAT_NOMBRE.format(compter("Contact perdu"));
+    document.getElementById("nb-alertes").textContent = alertes === null ? "—" : FORMAT_NOMBRE.format(alertesEnCours(alertes).length);
+}
 
+
+// ---------- Tableau des alertes ----------
+
+function nomAvion(icao24) {
+    const avion = donnees.avions.find(a => a.icao24 === icao24);
+    return (avion && avion.callsign) || icao24;
+}
+
+/** Remplit une liste déroulante en gardant le choix actuel s'il existe encore. */
+function remplirFiltre(select, valeurs, libelle) {
+    const choix = select.value;
+    select.length = 1;
+    [...valeurs].sort().forEach(valeur => select.add(new Option(libelle(valeur), valeur)));
+    select.value = valeurs.has(choix) ? choix : "";
+}
+
+function afficherAlertes() {
+    const corps = document.getElementById("alertes");
+
+    if (donnees.alertes === null) {
+        corps.innerHTML = ligneVide(6, "Alertes indisponibles", "Les alertes ne sont pas encore disponibles sur cette API.");
+        return;
+    }
+
+    const enCours = alertesEnCours(donnees.alertes);
+    remplirFiltre(filtreRegle, new Set(enCours.map(a => a.nom_regle)), r => r);
+    remplirFiltre(filtreAvion, new Set(enCours.map(a => a.aeronef)), nomAvion);
+
+    const visibles = enCours
+        .filter(a => !filtreRegle.value || a.nom_regle === filtreRegle.value)
+        .filter(a => !filtreAvion.value || a.aeronef === filtreAvion.value)
+        .sort((a, b) => new Date(b.date_heure) - new Date(a.date_heure));
+
+    if (!visibles.length) {
+        corps.innerHTML = enCours.length
+            ? ligneVide(6, "Aucune alerte ne correspond", "Modifiez ou retirez les filtres.", "recherche")
+            : ligneVide(6, "Aucune alerte en cours", "Tous les aéronefs suivis se comportent normalement.", "ok");
+        return;
+    }
+
+    corps.innerHTML = visibles.map(alerte => {
+        const avion = donnees.avions.find(a => a.icao24 === alerte.aeronef) || {};
+        return `
+        <tr class="cliquable" data-icao24="${echapper(alerte.aeronef)}" title="${echapper(dateHeure(alerte.date_heure))}">
+            <td class="num" style="text-align:left">${heure(alerte.date_heure)}</td>
+            <td>${celluleAeronef(alerte.aeronef, avion.callsign, avion.statut, true)}</td>
+            <td><span class="regle">${echapper(alerte.nom_regle)}</span>${echapper(alerte.message)}</td>
+            <td class="num">${nombre(alerte.valeur_observee, alerte.unite || "", 1)}</td>
+            <td class="num">${nombre(alerte.seuil, alerte.unite || "", 1)}</td>
+            <td>${flecheFiche(alerte.aeronef, avion.callsign)}</td>
+        </tr>`;
+    }).join("");
+}
+
+
+// ---------- Carte ----------
+
+function afficherCarte({ avions, alertes }) {
+    if (!carte) carte = creerCarte("carte");
+    if (calqueAvions) calqueAvions.remove();
+    calqueAvions = L.layerGroup().addTo(carte);
+
+    const enAlerte = new Set(alertesEnCours(alertes).map(alerte => alerte.aeronef));
+    const points = [];
+
+    avions.forEach(avion => {
+        if (avion.latitude == null || avion.longitude == null) return;
+        const point = [avion.latitude, avion.longitude];
+        points.push(point);
+
+        const alerte = enAlerte.has(avion.icao24) || avion.statut === "Contact perdu";
+        const couleur = alerte ? COULEURS.alerte : avion.statut === "Au sol" ? COULEURS.sol : COULEURS.normal;
+
+        L.marker(point, { icon: iconeAvion(avion.cap, couleur, alerte ? 28 : 22), zIndexOffset: alerte ? 1000 : 0 })
+            .addTo(calqueAvions)
+            .bindTooltip(echapper(avion.callsign || avion.icao24), { permanent: alerte, direction: "right", offset: [10, 0] })
+            .bindPopup(`<b>${lienFiche(avion.icao24, avion.callsign)}</b><br>${etiquetteStatut(avion.statut)}
+                        <br><span class="discret">${nombre(avion.altitude, "m")} · contact ${ilYa(avion.dernier_contact)}</span>`);
+    });
+
+    // On ne recadre qu'au premier affichage, pour ne pas perdre le zoom choisi par le superviseur
+    if (premierAffichage) {
+        if (points.length) carte.fitBounds(points, { padding: [30, 30], maxZoom: 8 });
+        else carte.setView([46.6, 2.4], 5);
+    }
+}
+
+
+// ---------- Actualisation ----------
+
+function majHorodatage() {
+    document.getElementById("mise-a-jour").textContent = dateDonnees ? "Mis à jour " + ilYa(dateDonnees) : "Chargement…";
+}
+
+async function actualiser() {
+    const bouton = document.getElementById("actualiser");
+    bouton.disabled = true;
+    try {
+        donnees = await charger();
+        dateDonnees = new Date().toISOString();
+        zoneMessage.hidden = true;
+        document.getElementById("point-direct").classList.remove("arret");
+
+        afficherChiffres(donnees);
+        afficherAlertes();
+        afficherCarte(donnees);
+        premierAffichage = false;
+    } catch (erreur) {
+        if (erreur.statut === 401) return;
+        document.getElementById("point-direct").classList.add("arret");
+        afficherBandeau(zoneMessage, echapper(erreur.message) + " Nouvel essai automatique dans 30 s.", "erreur");
+        if (!carte) carte = creerCarte("carte").setView([46.6, 2.4], 5);
+        if (premierAffichage) document.getElementById("alertes").innerHTML = ligneVide(6, "Données indisponibles", "Nouvel essai automatique dans 30 s.");
+    } finally {
+        bouton.disabled = false;
+        majHorodatage();
+    }
+}
+
+
+// ---------- Démarrage ----------
+
+if (session) {
+    afficherEntete(session, "dashboard.html");
+
+    filtreRegle.addEventListener("change", afficherAlertes);
+    filtreAvion.addEventListener("change", afficherAlertes);
+    document.getElementById("actualiser").addEventListener("click", actualiser);
+    document.getElementById("alertes").addEventListener("click", event => {
+        const ligne = event.target.closest("tr[data-icao24]");
+        if (ligne && !event.target.closest("a")) {
+            location.href = "fiche-avion.html?icao24=" + encodeURIComponent(ligne.dataset.icao24);
+        }
+    });
+
+    actualiser();
+    setInterval(() => { if (!document.hidden) actualiser(); }, ACTUALISATION_MS);
+    setInterval(majHorodatage, 5000);
+}
 </script>
 
 </body>

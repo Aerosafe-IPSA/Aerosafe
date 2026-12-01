@@ -3,139 +3,294 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AeroSafe - Recherche</title>
+    <title>AeroSafe · Recherche</title>
+    <link rel="stylesheet" href="css/aerosafe.css">
 
     <style>
-        body{
-            font-family: Arial, sans-serif;
-            margin:40px;
-            background:#f4f4f4;
+        .barre-recherche {
+            display: flex;
+            gap: 8px;
+            padding: 6px;
+            border-radius: 14px;
+            background: #fff;
+            box-shadow: 0 12px 40px rgba(4, 16, 32, .35);
         }
-
-        h1{
-            text-align:center;
+        .champ-recherche { position: relative; flex: 1; }
+        .champ-recherche svg { position: absolute; left: 14px; top: 50%; width: 21px; height: 21px; transform: translateY(-50%); color: var(--encre-2); pointer-events: none; }
+        .champ-recherche input {
+            width: 100%;
+            height: 50px;
+            padding: 0 14px 0 46px;
+            border: 0;
+            border-radius: 10px;
+            background: transparent;
+            color: var(--encre);
+            font: inherit;
+            font-size: 17px;
         }
+        .champ-recherche input:focus { outline: none; background: var(--surface-2); }
+        .champ-recherche input::placeholder { color: #94a0ae; }
+        .barre-recherche .bouton { height: 50px; padding: 0 26px; border-radius: 10px; }
 
-        input{
-            width:100%;
-            padding:12px;
-            margin-top:20px;
-            margin-bottom:20px;
-            box-sizing:border-box;
+        .suggestions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: #c9d7e6; font-size: 13px; }
+        .suggestions button {
+            padding: 4px 12px;
+            border: 1px solid rgba(255, 255, 255, .22);
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .08);
+            color: #fff;
+            font: inherit;
+            font-family: var(--police-code);
+            cursor: pointer;
+            transition: background .15s, border-color .15s;
         }
+        .suggestions button:hover { background: rgba(255, 255, 255, .18); border-color: rgba(255, 255, 255, .45); }
 
-        table{
-            width:100%;
-            border-collapse:collapse;
-            background:white;
-        }
+        .panneau-resultats { overflow: hidden; }
+        #filtres-statut { padding: 0 18px 14px; }
+        #resultats tr { animation: apparition .25s ease-out both; }
 
-        th, td{
-            border:1px solid #ddd;
-            padding:12px;
-            text-align:left;
-        }
+        .altitude { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+        .jauge { width: 72px; height: 4px; border-radius: 2px; background: var(--neutre-clair); overflow: hidden; }
+        .jauge i { display: block; height: 100%; border-radius: 2px; background: linear-gradient(90deg, #7ebaf5, var(--marine)); }
 
-        th{
-            background:#0078d4;
-            color:white;
-        }
-
-        tr:nth-child(even){
-            background:#f9f9f9;
+        @media (max-width: 760px) {
+            .barre-recherche .bouton { padding: 0 14px; }
+            .colonne-secondaire, .pastille { display: none; }
         }
     </style>
 </head>
 <body>
 
-<h1>Recherche d'avions AeroSafe</h1>
+<section class="hero">
+    <div class="hero-contenu etroit">
+        <div>
+            <h1>Rechercher un aéronef</h1>
+            <p class="sous-titre">Saisissez un indicatif, comme <code>AFR1462</code>, ou un code ICAO24, comme <code>39bd24</code>.</p>
+        </div>
 
-<input
-    type="text"
-    id="searchInput"
-    placeholder="Rechercher un avion..."
->
+        <form class="barre-recherche" id="formulaire" role="search">
+            <label class="champ-recherche">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                <input type="search" id="recherche" placeholder="Indicatif ou code ICAO24…"
+                       aria-label="Indicatif ou code ICAO24" autocomplete="off" spellcheck="false" autofocus>
+            </label>
+            <button class="bouton" type="submit">Rechercher</button>
+        </form>
 
-<table>
-    <thead>
-        <tr>
-            <th>Code</th>
-            <th>Indicatif</th>
-            <th>Statut</th>
-        </tr>
-    </thead>
-    <tbody id="resultats">
-    </tbody>
-</table>
+        <div class="suggestions" id="suggestions" hidden>
+            Essayez : <button type="button">AFR</button><button type="button">39bd24</button><button type="button">DLH</button>
+        </div>
+    </div>
+</section>
 
+<main class="etroit sur-hero">
+    <div id="message" hidden></div>
+
+    <section class="panneau panneau-resultats">
+        <div class="panneau-titre">
+            <h2 id="titre-resultats">Résultats</h2>
+            <span class="discret" id="mise-a-jour"></span>
+        </div>
+        <div class="puces" id="filtres-statut" role="group" aria-label="Filtrer par statut" hidden></div>
+        <div class="tableau-defilant">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Aéronef</th>
+                        <th class="colonne-secondaire">Pays</th>
+                        <th>Statut</th>
+                        <th class="num colonne-secondaire">Altitude</th>
+                        <th class="num">Dernier contact</th>
+                        <th>Alertes</th>
+                        <th aria-label="Fiche"></th>
+                    </tr>
+                </thead>
+                <tbody id="resultats"></tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+<script src="js/commun.js"></script>
+<script src="js/demo.js"></script>
 <script>
+"use strict";
 
-const avions = [
-{
-    code:"AF001",
-    indicatif:"AIRFRANCE001",
-    statut:"En vol"
-},
-{
-    code:"BA202",
-    indicatif:"BRITISH202",
-    statut:"Au sol"
-},
-{
-    code:"LH303",
-    indicatif:"LUFTHANSA303",
-    statut:"Maintenance"
-},
-{
-    code:"IB404",
-    indicatif:"IBERIA404",
-    statut:"En vol"
-}
-];
+const session = exigerSession();
 
-function afficherResultats(liste){
+const champ = document.getElementById("recherche");
+const corps = document.getElementById("resultats");
+const titre = document.getElementById("titre-resultats");
+const miseAJour = document.getElementById("mise-a-jour");
+const zoneMessage = document.getElementById("message");
+const zoneFiltres = document.getElementById("filtres-statut");
 
-    const tbody = document.getElementById("resultats");
-    tbody.innerHTML = "";
+const STATUTS = ["En vol", "Au sol", "Contact perdu"];
+/** Altitude de croisière maximale, pour la jauge (mètres). */
+const ALTITUDE_MAX = 13000;
+const COLONNES = 7;
 
-    liste.forEach(avion => {
+let derniereRecherche = 0;   // ignore les réponses arrivées dans le désordre
+let dateResultats = null;
+let attente = null;
+let resultats = { texte: "", avions: [], alertes: null };
+let filtreStatut = "";
 
-        tbody.innerHTML += `
-            <tr>
-                <td>${avion.code}</td>
-                <td>${avion.indicatif}</td>
-                <td>${avion.statut}</td>
-            </tr>
-        `;
 
-    });
+// ---------- Données ----------
 
+async function chercher(texte) {
+    if (session.demo) {
+        return { avions: Demo.rechercher(texte), alertes: Demo.alertes };
+    }
+    const [avions, alertes] = await Promise.all([
+        lireApi("/aircraft?limite=50&q=" + encodeURIComponent(texte)),
+        lireApiOptionnelle("/alerts"),
+    ]);
+    return { avions: avions || [], alertes };
 }
 
-afficherResultats(avions);
 
-document
-.getElementById("searchInput")
-.addEventListener("keyup", function(){
+// ---------- Affichage ----------
 
-    const recherche =
-    this.value.toLowerCase();
+function afficherChargement() {
+    corps.innerHTML = Array.from({ length: 4 }, () =>
+        `<tr>${'<td><span class="squelette"></span></td>'.repeat(COLONNES)}</tr>`
+    ).join("");
+}
 
-    const resultat =
-    avions.filter(avion =>
+function celluleAlertes(nb, alertes) {
+    if (alertes === null) return '<span class="discret">—</span>';
+    return nb ? `<span class="etiquette alerte">${pluriel(nb, "alerte")}</span>` : '<span class="discret">Aucune</span>';
+}
 
-        avion.code.toLowerCase().includes(recherche)
-        ||
-        avion.indicatif.toLowerCase().includes(recherche)
-        ||
-        avion.statut.toLowerCase().includes(recherche)
+function celluleAltitude(altitude) {
+    if (altitude == null) return "—";
+    const part = Math.min(100, Math.max(0, (altitude / ALTITUDE_MAX) * 100));
+    return `<div class="altitude">${nombre(altitude, "m")}<span class="jauge"><i style="width:${part.toFixed(0)}%"></i></span></div>`;
+}
 
-    );
+function afficherFiltres() {
+    const { avions } = resultats;
+    const presents = STATUTS.filter(statut => avions.some(avion => avion.statut === statut));
+    zoneFiltres.hidden = avions.length === 0 || presents.length < 2;
+    if (!presents.includes(filtreStatut)) filtreStatut = "";
 
-    afficherResultats(resultat);
+    const bouton = (valeur, libelle, n) =>
+        `<button type="button" data-statut="${valeur}" aria-pressed="${filtreStatut === valeur}">${libelle} <b>${n}</b></button>`;
+    zoneFiltres.innerHTML = bouton("", "Tous", avions.length) +
+        presents.map(statut => bouton(statut, statut, avions.filter(a => a.statut === statut).length)).join("");
+}
 
+function afficherResultats() {
+    const { texte, avions, alertes } = resultats;
+    const recherche = texte ? ` pour « ${echapper(texte)} »` : "";
+    titre.innerHTML = avions.length ? `${pluriel(avions.length, "résultat")}${recherche}` : `Aucun résultat${recherche}`;
+    afficherFiltres();
+
+    if (!avions.length) {
+        corps.innerHTML = ligneVide(COLONNES, "Aucun aéronef ne correspond",
+            "Vérifiez l'indicatif ou le code, ou essayez un morceau seulement (ex. « AFR »).", "recherche");
+        return;
+    }
+
+    const visibles = avions.filter(avion => !filtreStatut || avion.statut === filtreStatut);
+    const enCours = alertesEnCours(alertes);
+
+    corps.innerHTML = visibles.map((avion, rang) => {
+        const nbAlertes = enCours.filter(alerte => alerte.aeronef === avion.icao24).length;
+        return `
+        <tr class="cliquable" data-icao24="${echapper(avion.icao24)}" style="animation-delay:${Math.min(rang, 12) * 25}ms">
+            <td>${celluleAeronef(avion.icao24, avion.callsign, avion.statut, nbAlertes > 0)}</td>
+            <td class="colonne-secondaire">${echapper(avion.pays_origine || "Inconnu")}</td>
+            <td>${etiquetteStatut(avion.statut)}</td>
+            <td class="num colonne-secondaire">${celluleAltitude(avion.altitude)}</td>
+            <td class="num">${ilYa(avion.dernier_contact)}</td>
+            <td>${celluleAlertes(nbAlertes, alertes)}</td>
+            <td>${flecheFiche(avion.icao24, avion.callsign)}</td>
+        </tr>`;
+    }).join("");
+}
+
+function majHorodatage() {
+    miseAJour.textContent = dateResultats ? "Mis à jour " + ilYa(dateResultats) : "";
+}
+
+
+// ---------- Recherche ----------
+
+async function lancer(texte) {
+    const numero = ++derniereRecherche;
+    zoneMessage.hidden = true;
+    afficherChargement();
+
+    // L'adresse garde la recherche : on peut la partager ou revenir en arrière
+    const url = new URL(location.href);
+    if (texte) url.searchParams.set("q", texte); else url.searchParams.delete("q");
+    history.replaceState(null, "", url);
+
+    try {
+        const donnees = await chercher(texte);
+        if (numero !== derniereRecherche) return;
+        dateResultats = new Date().toISOString();
+        majHorodatage();
+        resultats = { texte, ...donnees };
+        afficherResultats();
+    } catch (erreur) {
+        if (numero !== derniereRecherche) return;
+        zoneFiltres.hidden = true;
+        titre.textContent = "Résultats indisponibles";
+        corps.innerHTML = ligneVide(COLONNES, "Recherche impossible", "Réessayez dans un instant.");
+        afficherBandeau(zoneMessage, echapper(erreur.message), "erreur");
+    }
+}
+
+document.getElementById("formulaire").addEventListener("submit", event => {
+    event.preventDefault();
+    clearTimeout(attente);
+    lancer(champ.value.trim());
 });
 
+// Recherche pendant la frappe, avec un court délai pour ne pas surcharger l'API
+champ.addEventListener("input", () => {
+    clearTimeout(attente);
+    attente = setTimeout(() => lancer(champ.value.trim()), 300);
+});
+
+document.querySelectorAll("#suggestions button").forEach(bouton =>
+    bouton.addEventListener("click", () => {
+        champ.value = bouton.textContent;
+        lancer(bouton.textContent);
+    })
+);
+
+zoneFiltres.addEventListener("click", event => {
+    const bouton = event.target.closest("button[data-statut]");
+    if (!bouton) return;
+    filtreStatut = bouton.dataset.statut;
+    afficherResultats();
+});
+
+// Toute la ligne ouvre la fiche (les liens restent utilisables au clavier)
+corps.addEventListener("click", event => {
+    const ligne = event.target.closest("tr[data-icao24]");
+    if (ligne && !event.target.closest("a")) {
+        location.href = "fiche-avion.html?icao24=" + encodeURIComponent(ligne.dataset.icao24);
+    }
+});
+
+
+// ---------- Démarrage ----------
+
+if (session) {
+    afficherEntete(session, "recherche.html");
+    // Les suggestions correspondent aux données fictives : on ne les montre qu'en démo
+    document.getElementById("suggestions").hidden = !session.demo;
+    champ.value = new URLSearchParams(location.search).get("q") || "";
+    lancer(champ.value.trim());
+    setInterval(majHorodatage, 5000);
+}
 </script>
 
 </body>

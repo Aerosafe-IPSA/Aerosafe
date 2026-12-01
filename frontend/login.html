@@ -3,102 +3,340 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AeroSafe - Connexion</title>
+    <title>AeroSafe · Connexion</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%2312355b' d='M21 15.5v-2l-8-5V3.2a1.5 1.5 0 0 0-3 0v5.3l-8 5v2l8-2.5v5.2l-2 1.5V21l3.5-1 3.5 1v-1.3l-2-1.5V13z'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="css/aerosafe.css">
 
     <style>
-        body {
-            font-family: Arial, sans-serif;
-            background-color: #f4f4f4;
+        body { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(420px, 1fr); background: var(--surface); }
+
+        /* ---------- Volet illustré ---------- */
+
+        .vitrine {
+            position: relative;
+            overflow: hidden;
             display: flex;
-            justify-content: center;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 40px 48px;
+            background:
+                radial-gradient(ellipse at 70% 40%, rgba(61, 139, 216, .35), transparent 60%),
+                linear-gradient(160deg, #163f6b 0%, var(--marine) 45%, #081a2f 100%);
+            color: #fff;
+        }
+        .vitrine > * { position: relative; z-index: 1; }
+
+        .ciel { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; }
+        .ciel .grille line { stroke: rgba(255, 255, 255, .06); }
+        .ciel .route { fill: none; stroke: rgba(255, 255, 255, .28); stroke-width: 1.5; stroke-dasharray: 4 7; animation: defile 30s linear infinite; }
+        .ciel .radar-cercle { fill: none; stroke: rgba(126, 186, 245, .18); }
+        .ciel .balayage { transform-origin: 640px 380px; animation: tourne 8s linear infinite; }
+        .ciel .avion path { fill: #fff; }
+        .ciel .avion.alerte path { fill: #ff6b5e; }
+        .ciel .halo { fill: #ff6b5e; opacity: .5; animation: pulse 2s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+        @keyframes defile { to { stroke-dashoffset: -220; } }
+        @keyframes pulse { from { transform: scale(.4); opacity: .7; } to { transform: scale(2.4); opacity: 0; } }
+
+        .marque-grande { display: flex; align-items: center; gap: 12px; font-size: 22px; font-weight: 700; }
+        .marque-grande svg { width: 30px; height: 30px; fill: #fff; }
+
+        .accroche { max-width: 520px; }
+        .accroche h2 { font-size: 38px; line-height: 1.15; font-weight: 700; letter-spacing: -.5px; }
+        .accroche h2 em { font-style: normal; background: linear-gradient(90deg, #9cd0ff, #e6f3ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .accroche p { margin: 16px 0 0; color: #c9d7e6; font-size: 16px; max-width: 440px; }
+
+        .atouts { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
+        .atouts li {
+            display: flex;
             align-items: center;
-            height: 100vh;
+            gap: 8px;
+            padding: 8px 14px;
+            border: 1px solid rgba(255, 255, 255, .16);
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .07);
+            backdrop-filter: blur(6px);
+            font-size: 13px;
         }
+        .atouts i { width: 8px; height: 8px; border-radius: 50%; background: #5fd39a; box-shadow: 0 0 0 3px rgba(95, 211, 154, .2); }
+        .atouts li:nth-child(2) i { background: #ff6b5e; box-shadow: 0 0 0 3px rgba(255, 107, 94, .2); }
+        .atouts li:nth-child(3) i { background: #9cd0ff; box-shadow: 0 0 0 3px rgba(156, 208, 255, .2); }
 
-        .container {
-            background: white;
-            padding: 30px;
-            border-radius: 10px;
-            width: 350px;
-            box-shadow: 0px 0px 10px rgba(0,0,0,0.2);
-        }
+        /* ---------- Volet formulaire ---------- */
 
-        h2 {
-            text-align: center;
-        }
+        .volet-formulaire { display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 40px 24px; }
 
-        input {
-            width: 100%;
-            padding: 10px;
-            margin-top: 10px;
-            box-sizing: border-box;
-        }
+        .formulaire { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 18px; animation: apparait .45s ease-out; }
+        @keyframes apparait { from { opacity: 0; transform: translateY(10px); } }
 
-        button {
-            width: 100%;
-            padding: 10px;
-            margin-top: 15px;
-            background-color: #0078d4;
-            color: white;
-            border: none;
+        .formulaire header h1 { font-size: 28px; }
+        .formulaire header p { margin: 6px 0 0; color: var(--encre-2); }
+
+        .mot-de-passe { position: relative; }
+        .mot-de-passe .saisie { padding-right: 44px; }
+        .voir {
+            position: absolute;
+            top: 50%;
+            right: 6px;
+            transform: translateY(-50%);
+            display: grid;
+            place-items: center;
+            width: 32px;
+            height: 32px;
+            border: 0;
+            border-radius: 6px;
+            background: none;
+            color: var(--encre-2);
             cursor: pointer;
         }
+        .voir:hover { background: var(--neutre-clair); color: var(--encre); }
+        .voir svg { width: 18px; height: 18px; }
 
-        button:hover {
-            background-color: #005ea6;
-        }
+        .bouton.large { width: 100%; height: 46px; font-size: 15px; }
 
-        #error {
-            color: red;
-            margin-top: 10px;
+        .separateur { display: flex; align-items: center; gap: 12px; color: var(--encre-2); font-size: 12px; }
+        .separateur::before, .separateur::after { content: ""; flex: 1; height: 1px; background: var(--trait); }
+
+        .demo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .demo .bouton { flex-direction: column; gap: 0; height: auto; padding: 10px; line-height: 1.3; }
+        .demo .bouton small { color: var(--encre-2); font-weight: 400; font-size: 12px; }
+
+        .note { margin: 0; color: var(--encre-2); font-size: 12px; text-align: center; }
+
+        .secousse { animation: secousse .35s; }
+        @keyframes secousse { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+
+        @media (max-width: 900px) {
+            body { grid-template-columns: 1fr; }
+            .vitrine { min-height: 230px; padding: 24px; gap: 20px; }
+            .accroche h2 { font-size: 26px; }
+            .accroche p, .atouts { display: none; }
+            .volet-formulaire { padding: 32px 16px; }
         }
     </style>
-
 </head>
 <body>
 
-<div class="container">
+<!-- Volet gauche : identité et illustration animée -->
+<aside class="vitrine" aria-hidden="true">
+    <svg class="ciel" viewBox="0 0 900 760" preserveAspectRatio="xMidYMid slice">
+        <defs>
+            <radialGradient id="degrade-radar">
+                <stop offset="0" stop-color="#7ebaf5" stop-opacity=".35"/>
+                <stop offset="1" stop-color="#7ebaf5" stop-opacity="0"/>
+            </radialGradient>
+            <path id="route-1" d="M -40 640 C 200 520, 380 560, 640 380 S 860 140, 960 90"/>
+            <path id="route-2" d="M 120 -30 C 260 160, 420 260, 640 380 S 820 600, 940 720"/>
+            <path id="route-3" d="M -40 250 C 180 300, 420 220, 640 380 S 700 700, 520 800"/>
+            <symbol id="avion" viewBox="0 0 24 24"><path d="M21 15.5v-2l-8-5V3.2a1.5 1.5 0 0 0-3 0v5.3l-8 5v2l8-2.5v5.2l-2 1.5V21l3.5-1 3.5 1v-1.3l-2-1.5V13z" transform="rotate(90 12 12)"/></symbol>
+        </defs>
 
-    <h2>Connexion AeroSafe</h2>
+        <g class="grille">
+            <line x1="0" y1="95" x2="900" y2="95"/><line x1="0" y1="190" x2="900" y2="190"/>
+            <line x1="0" y1="285" x2="900" y2="285"/><line x1="0" y1="380" x2="900" y2="380"/>
+            <line x1="0" y1="475" x2="900" y2="475"/><line x1="0" y1="570" x2="900" y2="570"/>
+            <line x1="0" y1="665" x2="900" y2="665"/>
+            <line x1="112" y1="0" x2="112" y2="760"/><line x1="225" y1="0" x2="225" y2="760"/>
+            <line x1="337" y1="0" x2="337" y2="760"/><line x1="450" y1="0" x2="450" y2="760"/>
+            <line x1="562" y1="0" x2="562" y2="760"/><line x1="675" y1="0" x2="675" y2="760"/>
+            <line x1="787" y1="0" x2="787" y2="760"/>
+        </g>
 
-    <form id="loginForm">
+        <circle class="radar-cercle" cx="640" cy="380" r="90"/>
+        <circle class="radar-cercle" cx="640" cy="380" r="180"/>
+        <circle class="radar-cercle" cx="640" cy="380" r="270"/>
+        <path class="balayage" d="M640 380 L640 100 A280 280 0 0 1 882 240 Z" fill="url(#degrade-radar)"/>
 
-        <input type="email" id="email" placeholder="Adresse e-mail" required>
+        <use href="#route-1" class="route"/>
+        <use href="#route-2" class="route"/>
+        <use href="#route-3" class="route"/>
 
-        <input type="password" id="password" placeholder="Mot de passe" required>
+        <g class="avion">
+            <use href="#avion" width="26" height="26" x="-13" y="-13"/>
+            <animateMotion dur="22s" repeatCount="indefinite" rotate="auto"><mpath href="#route-1"/></animateMotion>
+        </g>
+        <g class="avion alerte">
+            <circle class="halo" r="12"/>
+            <use href="#avion" width="26" height="26" x="-13" y="-13"/>
+            <animateMotion dur="28s" begin="-9s" repeatCount="indefinite" rotate="auto"><mpath href="#route-2"/></animateMotion>
+        </g>
+        <g class="avion">
+            <use href="#avion" width="22" height="22" x="-11" y="-11"/>
+            <animateMotion dur="26s" begin="-16s" repeatCount="indefinite" rotate="auto"><mpath href="#route-3"/></animateMotion>
+        </g>
+    </svg>
 
-        <button type="submit">
-            Se connecter
-        </button>
+    <div class="marque-grande">
+        <svg viewBox="0 0 24 24"><path d="M21 15.5v-2l-8-5V3.2a1.5 1.5 0 0 0-3 0v5.3l-8 5v2l8-2.5v5.2l-2 1.5V21l3.5-1 3.5 1v-1.3l-2-1.5V13z"/></svg>
+        AeroSafe
+    </div>
 
-        <p id="error"></p>
+    <div class="accroche">
+        <h2>Chaque vol suivi,<br><em>chaque anomalie expliquée.</em></h2>
+        <p>Surveillance en temps réel des aéronefs à partir des données OpenSky, avec détection automatique des comportements anormaux.</p>
+    </div>
 
+    <ul class="atouts">
+        <li><i></i>Positions en direct</li>
+        <li><i></i>Alertes R1 à R5</li>
+        <li><i></i>Historique des trajets</li>
+    </ul>
+</aside>
+
+<!-- Volet droit : formulaire -->
+<main class="volet-formulaire">
+    <form class="formulaire" id="formulaire" novalidate>
+        <header>
+            <h1>Connexion</h1>
+            <p>Accédez à votre espace de surveillance.</p>
+        </header>
+
+        <div id="message" role="alert" hidden></div>
+
+        <label class="champ">
+            <span>Adresse e-mail</span>
+            <input class="saisie" type="email" id="email" name="email" autocomplete="username"
+                   placeholder="prenom.nom@aerosafe.fr" required autofocus>
+        </label>
+
+        <label class="champ">
+            <span>Mot de passe</span>
+            <span class="mot-de-passe">
+                <input class="saisie" type="password" id="mot-de-passe" name="mot_de_passe"
+                       autocomplete="current-password" required>
+                <button class="voir" type="button" id="voir" aria-label="Afficher le mot de passe" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+            </span>
+        </label>
+
+        <button class="bouton large" type="submit" id="valider">Se connecter</button>
+
+        <div class="separateur">ou découvrir sans compte</div>
+
+        <div class="demo">
+            <button class="bouton secondaire" type="button" data-demo="utilisateur">Démo utilisateur<small>Recherche et fiches</small></button>
+            <button class="bouton secondaire" type="button" data-demo="superviseur">Démo superviseur<small>Dashboard et alertes</small></button>
+        </div>
+
+        <p class="note">Votre rôle détermine la page d'accueil : recherche ou dashboard.</p>
     </form>
+</main>
 
-</div>
-
+<script src="js/commun.js"></script>
 <script>
+"use strict";
 
-document.getElementById("loginForm").addEventListener("submit", function(event){
+const formulaire = document.getElementById("formulaire");
+const champEmail = document.getElementById("email");
+const champMotDePasse = document.getElementById("mot-de-passe");
+const boutonValider = document.getElementById("valider");
+const zoneMessage = document.getElementById("message");
+const parametres = new URLSearchParams(location.search);
 
-    event.preventDefault();
+/** Page demandée avant la connexion ; seule une page .html du dossier est acceptée
+ *  (évite qu'un lien piégé renvoie l'utilisateur vers un autre site). */
+function pageSuivante(role) {
+    const suite = parametres.get("suite") || "";
+    const autorisee = /^[a-z-]+\.html(\?[\w=&%.-]*)?$/i.test(suite) && !suite.startsWith("login");
+    if (autorisee && !(suite.startsWith("dashboard") && role !== "superviseur")) return suite;
+    return pageAccueil(role);
+}
 
-    let email = document.getElementById("email").value;
-    let password = document.getElementById("password").value;
-    let error = document.getElementById("error");
+function entrer(session) {
+    ouvrirSession(session);
+    location.replace(pageSuivante(session.role));
+}
 
-    if(email === "admin@aerosafe.com" && password === "admin123"){
-        window.location.href = "dashboard.html";
-    }
-    else if(email === "chercheur@aerosafe.com" && password === "chercheur123"){
-        window.location.href = "recherche.html";
-    }
-    else{
-        error.textContent = "Email ou mot de passe incorrect.";
-    }
+function signalerErreur(html, champsEnErreur = true) {
+    afficherBandeau(zoneMessage, html, "erreur");
+    champEmail.classList.toggle("erreur", champsEnErreur);
+    champMotDePasse.classList.toggle("erreur", champsEnErreur);
+    formulaire.classList.remove("secousse");
+    void formulaire.offsetWidth; // relance l'animation
+    formulaire.classList.add("secousse");
+}
 
+function patienter(actif) {
+    boutonValider.disabled = actif;
+    boutonValider.innerHTML = actif ? '<span class="roue"></span>Connexion…' : "Se connecter";
+}
+
+// Déjà connecté : inutile de rester ici
+const sessionExistante = lireSession();
+if (sessionExistante) location.replace(pageSuivante(sessionExistante.role));
+
+if (parametres.has("expire")) {
+    afficherBandeau(zoneMessage, "Votre session a expiré. Reconnectez-vous pour continuer.", "info");
+}
+
+document.getElementById("voir").addEventListener("click", event => {
+    const visible = champMotDePasse.type === "password";
+    champMotDePasse.type = visible ? "text" : "password";
+    event.currentTarget.setAttribute("aria-pressed", String(visible));
+    event.currentTarget.setAttribute("aria-label", visible ? "Masquer le mot de passe" : "Afficher le mot de passe");
 });
 
+[champEmail, champMotDePasse].forEach(champ =>
+    champ.addEventListener("input", () => champ.classList.remove("erreur"))
+);
+
+document.querySelectorAll("[data-demo]").forEach(bouton =>
+    bouton.addEventListener("click", () => {
+        const role = bouton.dataset.demo;
+        entrer({ email: role + ".demo", role, jeton: null, demo: true });
+    })
+);
+
+formulaire.addEventListener("submit", async event => {
+    event.preventDefault();
+    zoneMessage.hidden = true;
+
+    const email = champEmail.value.trim();
+    const motDePasse = champMotDePasse.value;
+
+    if (!email || !motDePasse) {
+        signalerErreur("Renseignez votre adresse e-mail et votre mot de passe.");
+        (email ? champMotDePasse : champEmail).focus();
+        return;
+    }
+    if (!champEmail.checkValidity()) {
+        signalerErreur("L'adresse e-mail n'est pas valide.");
+        champEmail.focus();
+        return;
+    }
+
+    patienter(true);
+    try {
+        const reponse = await lireApi("/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, mot_de_passe: motDePasse }),
+        });
+
+        if (reponse === null) {
+            signalerErreur("Le service de connexion n'est pas encore disponible sur cette API. " +
+                "Utilisez le mode démo ci-dessous.", false);
+            return;
+        }
+
+        const contenu = lireJeton(reponse.access_token);
+        if (!contenu || !ROLES[contenu.role]) {
+            signalerErreur("Réponse inattendue du serveur. Réessayez plus tard.", false);
+            return;
+        }
+        entrer({ email: contenu.email || email, role: contenu.role, jeton: reponse.access_token, demo: false });
+    } catch (erreur) {
+        if (erreur.statut === 401 || erreur.statut === 422) {
+            // Message volontairement vague : on ne révèle pas si le compte existe
+            signalerErreur("Identifiant ou mot de passe incorrect. Vérifiez votre saisie et réessayez.");
+            champMotDePasse.select();
+        } else {
+            signalerErreur(echapper(erreur.message) + " Vous pouvez aussi explorer le mode démo.", false);
+        }
+    } finally {
+        patienter(false);
+    }
+});
 </script>
 
 </body>

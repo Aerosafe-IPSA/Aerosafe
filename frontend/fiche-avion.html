@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AeroSafe · Fiche aéronef</title>
+    <link rel="stylesheet" href="css/aerosafe.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+
+    <style>
+        .titre-fiche { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 12px; }
+        .titre-fiche h1 { font-size: 32px; }
+        .hero .sous-titre b { color: #fff; font-family: var(--police-code); font-weight: 600; }
+
+        .indicateurs { display: grid; grid-template-columns: repeat(6, 1fr); }
+        .indicateurs div { padding: 12px 16px; border-right: 1px solid var(--trait); }
+        .indicateurs div:last-child { border-right: 0; }
+        .indicateurs small { display: block; color: var(--encre-2); font-size: 12px; }
+        .indicateurs b { font-size: 19px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+        .grille-fiche { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px); gap: 16px; }
+        #carte { height: 500px; }
+
+        .courbe { padding: 10px 16px 6px; border-top: 1px solid var(--trait); }
+        .courbe header { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; }
+        .courbe header span { color: var(--encre-2); font-weight: 400; }
+        .courbe .zone { position: relative; height: 130px; }
+
+        @media (max-width: 1100px) {
+            .grille-fiche { grid-template-columns: minmax(0, 1fr); }
+            .indicateurs { grid-template-columns: repeat(3, 1fr); }
+            .indicateurs div:nth-child(3) { border-right: 0; }
+            .indicateurs div:nth-child(-n+3) { border-bottom: 1px solid var(--trait); }
+        }
+        @media (max-width: 560px) {
+            .indicateurs { grid-template-columns: repeat(2, 1fr); }
+            .indicateurs div { border-bottom: 1px solid var(--trait); }
+            #carte { height: 340px; }
+        }
+    </style>
+</head>
+<body>
+
+<section class="hero">
+    <div class="hero-contenu">
+        <nav class="fil"><a href="recherche.html">Recherche</a> › <span id="fil-avion">Aéronef</span></nav>
+        <div class="hero-ligne">
+            <div>
+                <div class="titre-fiche">
+                    <h1 id="indicatif">Fiche aéronef</h1>
+                    <span id="statut"></span>
+                    <span id="nb-alertes" class="etiquette alerte" hidden></span>
+                </div>
+                <p class="sous-titre" id="identite"></p>
+            </div>
+            <span class="discret" id="observation"></span>
+        </div>
+    </div>
+</section>
+
+<main class="sur-hero">
+    <div id="message" hidden></div>
+
+    <div id="contenu" hidden>
+        <section class="panneau indicateurs" aria-label="Dernier état connu">
+            <div><small>Altitude</small><b id="altitude"></b></div>
+            <div><small>Vitesse</small><b id="vitesse"></b></div>
+            <div><small>Cap</small><b id="cap"></b></div>
+            <div><small>Taux vertical</small><b id="taux-vertical"></b></div>
+            <div><small>Position</small><b id="position"></b></div>
+            <div><small>Dernier contact</small><b id="dernier-contact"></b></div>
+        </section>
+
+        <div class="grille-fiche" style="margin-top:16px">
+            <section class="panneau">
+                <div class="panneau-titre">
+                    <h2>Trajet</h2>
+                    <div class="legende">
+                        <span><i style="background:#fff;border:2px solid #12355b"></i>Départ</span>
+                        <span><i style="background:#12355b"></i>Position actuelle</span>
+                        <span><i style="background:#c0342b"></i>Alerte</span>
+                    </div>
+                </div>
+                <div id="carte" class="carte"></div>
+            </section>
+
+            <section class="panneau">
+                <div class="panneau-titre">
+                    <h2>Évolution</h2>
+                    <div class="puces" id="periode" role="group" aria-label="Période affichée">
+                        <button type="button" data-minutes="30">30 min</button>
+                        <button type="button" data-minutes="120">2 h</button>
+                        <button type="button" data-minutes="">Tout</button>
+                    </div>
+                </div>
+                <div class="courbe"><header>Altitude <span>m</span></header><div class="zone"><canvas id="graphe-altitude"></canvas></div></div>
+                <div class="courbe"><header>Vitesse <span>m/s</span></header><div class="zone"><canvas id="graphe-vitesse"></canvas></div></div>
+                <div class="courbe"><header>Cap <span>°</span></header><div class="zone"><canvas id="graphe-cap"></canvas></div></div>
+            </section>
+        </div>
+
+        <section class="panneau" style="margin-top:16px">
+            <div class="panneau-titre"><h2>Alertes de cet aéronef</h2><span class="discret">Plus récentes d'abord</span></div>
+            <div class="tableau-defilant">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date et heure</th>
+                            <th>Règle</th>
+                            <th class="num">Observé</th>
+                            <th class="num">Seuil</th>
+                            <th>Statut</th>
+                        </tr>
+                    </thead>
+                    <tbody id="alertes"></tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</main>
+
+<script src="js/commun.js"></script>
+<script src="js/demo.js"></script>
+<script>
+"use strict";
+
+const session = exigerSession();
+const parametres = new URLSearchParams(location.search);
+const icao24 = (parametres.get("icao24") || "").trim().toLowerCase();
+const zoneMessage = document.getElementById("message");
+
+let carte = null;
+let calqueTrajet = null;
+const graphes = {};
+
+
+// ---------- Données ----------
+
+async function chargerFiche() {
+    if (session.demo) {
+        return { fiche: Demo.fiche(icao24), alertes: Demo.alertesAvion(icao24) };
+    }
+    const code = encodeURIComponent(icao24);
+    const [fiche, alertes] = await Promise.all([
+        lireApi("/aircraft/" + code),
+        lireApiOptionnelle("/aircraft/" + code + "/alerts"),
+    ]);
+    return { fiche, alertes };
+}
+
+async function chargerTrajet(minutes) {
+    if (session.demo) {
+        const trajet = Demo.trajet(icao24) || [];
+        return minutes ? trajet.slice(-minutes - 1) : trajet;
+    }
+    const filtre = minutes ? "?minutes=" + minutes : "";
+    return (await lireApi("/aircraft/" + encodeURIComponent(icao24) + "/trajectory" + filtre)) || [];
+}
+
+
+// ---------- Fiche ----------
+
+function texte(id, valeur) {
+    document.getElementById(id).textContent = valeur;
+}
+
+function afficherFiche(fiche, alertes) {
+    const nom = fiche.callsign || fiche.icao24;
+    document.title = "AeroSafe · " + nom;
+    texte("fil-avion", nom);
+    texte("indicatif", nom);
+    document.getElementById("identite").innerHTML =
+        `Code ICAO24 <b>${echapper(fiche.icao24)}</b> · ${echapper(fiche.pays_origine || "Pays inconnu")}`;
+    document.getElementById("statut").innerHTML = etiquetteStatut(fiche.statut);
+
+    const enCours = alertesEnCours(alertes).length;
+    const badge = document.getElementById("nb-alertes");
+    badge.hidden = enCours === 0;
+    badge.textContent = pluriel(enCours, "alerte en cours", "alertes en cours");
+
+    const p = fiche.derniere_position || {};
+    texte("altitude", nombre(p.altitude, "m"));
+    texte("vitesse", nombre(p.vitesse, "m/s"));
+    texte("cap", nombre(p.cap, "°"));
+    texte("taux-vertical", nombre(p.taux_vertical, "m/s", 1));
+    texte("position", p.latitude == null ? "—" : `${p.latitude.toFixed(2)}°, ${p.longitude.toFixed(2)}°`);
+    texte("dernier-contact", ilYa(fiche.dernier_contact));
+    texte("observation", `Suivi depuis le ${dateHeure(fiche.premiere_observation)} · ${pluriel(fiche.nombre_positions, "position")}`);
+}
+
+function afficherAlertes(alertes) {
+    const corps = document.getElementById("alertes");
+    if (alertes === null) {
+        corps.innerHTML = ligneVide(5, "Alertes indisponibles", "Les alertes ne sont pas encore disponibles sur cette API.");
+        return;
+    }
+    if (!alertes.length) {
+        corps.innerHTML = ligneVide(5, "Aucune alerte", "Cet aéronef n'a déclenché aucune règle.", "ok");
+        return;
+    }
+    const triees = [...alertes].sort((a, b) => new Date(b.date_heure) - new Date(a.date_heure));
+    corps.innerHTML = triees.map(alerte => `
+        <tr>
+            <td class="num" style="text-align:left">${dateHeure(alerte.date_heure)}</td>
+            <td><span class="regle">${echapper(alerte.nom_regle)}</span>${echapper(alerte.message)}</td>
+            <td class="num">${nombre(alerte.valeur_observee, alerte.unite || "", 1)}</td>
+            <td class="num">${nombre(alerte.seuil, alerte.unite || "", 1)}</td>
+            <td><span class="etiquette ${alerte.statut === "en cours" ? "alerte" : ""}">${echapper(alerte.statut)}</span></td>
+        </tr>`).join("");
+}
+
+
+// ---------- Carte ----------
+
+function positionLaPlusProche(trajet, date) {
+    const instant = new Date(date).getTime();
+    let meilleure = null;
+    for (const position of trajet) {
+        if (position.latitude == null) continue;
+        const ecart = Math.abs(new Date(position.horodatage).getTime() - instant);
+        if (!meilleure || ecart < meilleure.ecart) meilleure = { ecart, position };
+    }
+    return meilleure && meilleure.position;
+}
+
+function afficherCarte(trajet, alertes) {
+    if (!carte) carte = creerCarte("carte");
+    if (calqueTrajet) calqueTrajet.remove();
+    calqueTrajet = L.layerGroup().addTo(carte);
+
+    // OpenSky envoie parfois des positions sans coordonnées : on les ignore
+    const valides = trajet.filter(p => p.latitude != null && p.longitude != null);
+    if (!valides.length) {
+        carte.setView([46.6, 2.4], 5);
+        L.popup().setLatLng([46.6, 2.4]).setContent("Aucune position connue sur cette période").openOn(carte);
+        return;
+    }
+
+    const points = valides.map(p => [p.latitude, p.longitude]);
+    L.polyline(points, { color: "#ffffff", weight: 7, opacity: .9 }).addTo(calqueTrajet);
+    const ligne = L.polyline(points, { color: COULEURS.normal, weight: 3.5 }).addTo(calqueTrajet);
+    carte.fitBounds(ligne.getBounds(), { padding: [40, 40], maxZoom: 10 });
+
+    const debut = valides[0];
+    const fin = valides[valides.length - 1];
+    L.circleMarker(points[0], { radius: 6, color: COULEURS.normal, weight: 2, fillColor: "#fff", fillOpacity: 1 })
+        .addTo(calqueTrajet).bindTooltip("Départ · " + heure(debut.horodatage));
+    const enAlerte = alertesEnCours(alertes).length > 0;
+    L.marker(points[points.length - 1], { icon: iconeAvion(fin.cap, enAlerte ? COULEURS.alerte : COULEURS.normal, 30) })
+        .addTo(calqueTrajet).bindTooltip("Dernière position · " + heure(fin.horodatage));
+
+    // Un point rouge là où chaque alerte s'est déclenchée
+    (alertes || []).forEach(alerte => {
+        const position = positionLaPlusProche(valides, alerte.date_heure);
+        if (!position) return;
+        L.circleMarker([position.latitude, position.longitude], { radius: 7, color: "#fff", weight: 2, fillColor: COULEURS.alerte, fillOpacity: 1 })
+            .addTo(calqueTrajet)
+            .bindTooltip(`<b>${echapper(alerte.nom_regle)}</b> · ${echapper(alerte.message)}<br>${heure(alerte.date_heure)}`);
+    });
+}
+
+
+// ---------- Graphiques ----------
+
+function dessinerGraphe(id, trajet, champ, options = {}) {
+    if (graphes[id]) graphes[id].destroy();
+    const contexte = document.getElementById(id).getContext("2d");
+    const degrade = contexte.createLinearGradient(0, 0, 0, 130);
+    degrade.addColorStop(0, "rgba(18, 53, 91, .18)");
+    degrade.addColorStop(1, "rgba(18, 53, 91, 0)");
+
+    graphes[id] = new Chart(contexte, {
+        type: "line",
+        data: {
+            labels: trajet.map(p => heure(p.horodatage)),
+            datasets: [{
+                data: trajet.map(p => p[champ]),
+                borderColor: COULEURS.normal,
+                backgroundColor: options.points ? COULEURS.normal : degrade,
+                fill: !options.points,
+                borderWidth: 2,
+                tension: .3,
+                pointRadius: options.points ? 2 : 0,
+                pointHoverRadius: 4,
+                showLine: !options.points,
+                spanGaps: true,
+            }],
+        },
+        options: {
+            locale: "fr-FR",
+            maintainAspectRatio: false,
+            animation: false,
+            interaction: { mode: "index", intersect: false },
+            plugins: {
+                legend: { display: false },
+                tooltip: { callbacks: { label: c => nombre(c.parsed.y, options.unite, 1) } },
+            },
+            scales: {
+                x: { grid: { display: false }, ticks: { maxTicksLimit: 6, color: "#5a6878" } },
+                y: { min: options.min, max: options.max, grid: { color: "#eef1f5" }, ticks: { maxTicksLimit: 4, color: "#5a6878", stepSize: options.pas } },
+            },
+        },
+    });
+}
+
+function afficherGraphiques(trajet) {
+    dessinerGraphe("graphe-altitude", trajet, "altitude", { unite: "m" });
+    dessinerGraphe("graphe-vitesse", trajet, "vitesse", { unite: "m/s" });
+    // Le cap passe de 359° à 0° sans vrai virage : des points évitent une ligne trompeuse
+    dessinerGraphe("graphe-cap", trajet, "cap", { unite: "°", points: true, min: 0, max: 360, pas: 90 });
+}
+
+
+// ---------- Période ----------
+
+async function choisirPeriode(minutes, alertes) {
+    document.querySelectorAll("#periode button").forEach(bouton =>
+        bouton.setAttribute("aria-pressed", String(bouton.dataset.minutes === String(minutes || "")))
+    );
+    try {
+        const trajet = await chargerTrajet(minutes);
+        afficherCarte(trajet, alertes);
+        afficherGraphiques(trajet);
+    } catch (erreur) {
+        afficherBandeau(zoneMessage, echapper(erreur.message), "erreur");
+    }
+}
+
+
+// ---------- Démarrage ----------
+
+async function demarrer() {
+    afficherEntete(session, "");
+
+    if (!icao24) {
+        afficherBandeau(zoneMessage, 'Aucun aéronef sélectionné. <a href="recherche.html">Rechercher un aéronef</a>.', "info");
+        return;
+    }
+
+    let donnees;
+    try {
+        donnees = await chargerFiche();
+    } catch (erreur) {
+        afficherBandeau(zoneMessage, echapper(erreur.message), "erreur");
+        return;
+    }
+
+    if (!donnees.fiche) {
+        afficherBandeau(zoneMessage, `Aucun aéronef avec le code <b class="code">${echapper(icao24)}</b>. <a href="recherche.html">Nouvelle recherche</a>.`, "erreur");
+        return;
+    }
+
+    // La page doit être visible avant de dessiner la carte et les graphiques
+    document.getElementById("contenu").hidden = false;
+    afficherFiche(donnees.fiche, donnees.alertes);
+    afficherAlertes(donnees.alertes);
+
+    document.querySelectorAll("#periode button").forEach(bouton =>
+        bouton.addEventListener("click", () => choisirPeriode(Number(bouton.dataset.minutes) || null, donnees.alertes))
+    );
+    await choisirPeriode(null, donnees.alertes);
+}
+
+if (session) demarrer();
+</script>
+
+</body>
+</html>
