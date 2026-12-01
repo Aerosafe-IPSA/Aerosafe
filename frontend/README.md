@@ -21,7 +21,7 @@ Les textes venus de l'API sont toujours placés dans la page avec `textContent` 
 Toutes les pages utilisent la classe `ClientApi` de `api.js`, qui envoie le jeton de connexion avec chaque requête :
 
 ```html
-<script src="api.js"></script>
+<script src="api.js?v=1.1.0"></script>
 <script>
 const api = new ClientApi();
 
@@ -41,6 +41,8 @@ afficher();
 | `exigerConnexion(role)` | À appeler au chargement d'une page protégée ; renvoie vers la connexion sans jeton valide |
 | `appeler(chemin)` | Appelle une route de l'API ; renvoie `null` si la ressource n'existe pas |
 | `deconnecter()` | Oublie le jeton et revient à la connexion |
+
+Le `?v=1.1.0` qui suit `api.js` oblige le navigateur à charger la version en cours plutôt qu'une ancienne copie : changer ce numéro quand `api.js` reçoit une nouvelle méthode.
 
 Les pages de connexion et d'inscription partagent la feuille de style `connexion.css`.
 

@@ -20,7 +20,7 @@ def test_page_servie_et_branchee_sur_le_client_de_l_api(client, page):
     reponse = client.get(f"/app/{page}")
 
     assert reponse.status_code == 200
-    assert '<script src="api.js"></script>' in reponse.text
+    assert '<script src="api.js?v=1.1.0"></script>' in reponse.text
     assert "new ClientApi()" in reponse.text
 
 

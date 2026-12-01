@@ -61,7 +61,7 @@
 
 </main>
 
-<script src="api.js"></script>
+<script src="api.js?v=1.1.0"></script>
 <script>
 
 const api = new ClientApi();
@@ -82,17 +82,23 @@ document.getElementById("inscriptionForm").addEventListener("submit", async func
         return;
     }
 
-    // Le compte est créé par le serveur (POST /register), toujours au rôle utilisateur
-    const probleme = await api.inscrire(email, motDePasse);
+    try {
 
-    if (probleme !== null) {
-        erreur.textContent = probleme;
-        return;
+        // Le compte est créé par le serveur (POST /register), toujours au rôle utilisateur
+        const probleme = await api.inscrire(email, motDePasse);
+
+        if (probleme !== null) {
+            erreur.textContent = probleme;
+            return;
+        }
+
+        // Le compte existe : on connecte la personne et on l'emmène à la recherche
+        await api.connecter(email, motDePasse);
+        window.location.href = "recherche.html";
+
+    } catch (probleme) {
+        erreur.textContent = "Le compte n'a pas pu être créé. Rechargez la page, puis réessayez.";
     }
-
-    // Le compte existe : on connecte la personne et on l'emmène à la recherche
-    await api.connecter(email, motDePasse);
-    window.location.href = "recherche.html";
 
 });
 

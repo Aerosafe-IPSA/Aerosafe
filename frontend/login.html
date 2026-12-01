@@ -58,7 +58,7 @@
 
 </main>
 
-<script src="api.js"></script>
+<script src="api.js?v=1.1.0"></script>
 <script>
 
 const api = new ClientApi();
@@ -73,15 +73,21 @@ document.getElementById("loginForm").addEventListener("submit", async function (
 
     erreur.textContent = "";
 
-    // Le mot de passe est vérifié par le serveur (POST /login), jamais dans la page
-    const compte = await api.connecter(email, motDePasse);
+    try {
 
-    if (compte === null) {
-        erreur.textContent = "Adresse e-mail ou mot de passe incorrect.";
-    } else if (compte.role === "superviseur") {
-        window.location.href = "dashboard.html";
-    } else {
-        window.location.href = "recherche.html";
+        // Le mot de passe est vérifié par le serveur (POST /login), jamais dans la page
+        const compte = await api.connecter(email, motDePasse);
+
+        if (compte === null) {
+            erreur.textContent = "Adresse e-mail ou mot de passe incorrect.";
+        } else if (compte.role === "superviseur") {
+            window.location.href = "dashboard.html";
+        } else {
+            window.location.href = "recherche.html";
+        }
+
+    } catch (probleme) {
+        erreur.textContent = "La connexion n'a pas abouti. Vérifiez que l'application est lancée, puis réessayez.";
     }
 
 });
