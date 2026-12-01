@@ -3,6 +3,8 @@ Schémas Pydantic pour la validation des données entrantes et sortantes de l'AP
 Pydantic vérifie automatiquement les types et formats avant que le code s'exécute.
 """
 
+from typing import Literal
+
 from pydantic import BaseModel, EmailStr, Field
 
 
@@ -37,3 +39,9 @@ class UtilisateurInfo(BaseModel):
 
     email: str
     role: str
+
+
+class ChangementRole(BaseModel):
+    """Données attendues par PATCH /users/{email} : le nouveau rôle du compte."""
+
+    role: Literal["utilisateur", "superviseur"]

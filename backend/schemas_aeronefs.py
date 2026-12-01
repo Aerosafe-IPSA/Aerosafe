@@ -51,3 +51,18 @@ class FicheAeronef(BaseModel):
     dernier_contact: Optional[datetime]
     nombre_positions: int
     derniere_position: Optional[PositionTrajet]
+
+
+class StatistiquesVolVue(BaseModel):
+    """Statistiques de vol d'un aéronef sur la période demandée."""
+
+    nombre_positions: int
+    positions_en_vol: int
+    duree_secondes: float
+    distance_km: float
+    altitude_min: Optional[float]
+    altitude_max: Optional[float]
+    altitude_moyenne: Optional[float]
+    vitesse_min: Optional[float]
+    vitesse_max: Optional[float]
+    vitesse_moyenne: Optional[float]
