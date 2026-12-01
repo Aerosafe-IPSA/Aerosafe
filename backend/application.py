@@ -10,6 +10,7 @@ from fastapi.responses import RedirectResponse
 from backend.api_aeronefs import ApiAeronefs
 from backend.api_alertes import ApiAlertes
 from backend.api_connexion import ApiConnexion
+from backend.api_ia import ApiIA
 from backend.api_regles import ApiRegles
 from backend.bdd import BaseDeDonnees
 from backend.comptes_demo import ComptesDemo
@@ -18,14 +19,15 @@ from backend.depot_alertes import DepotAlertes
 from backend.depot_regles import DepotRegles
 from backend.depot_utilisateurs import DepotUtilisateurs
 from backend.pages_interface import PagesInterface
+from backend.service_ia import ServiceIA
 
 
 class ApplicationAeroSafe:
     """Crée l'application FastAPI et y branche les routes de chaque domaine.
 
     Toutes les routes, sauf ``/login`` et ``/register``, exigent un jeton valide
-    (exigence BNF-03) ; ``/alerts``, ``/stats`` et ``/rules`` sont réservées au
-    superviseur.
+    (exigence BNF-03) ; ``/alerts``, ``/stats``, ``/rules`` et ``/ia`` sont
+    réservées au superviseur.
     Les pages de l'interface sont servies sous ``/app``.
     Pour ajouter un domaine (alertes, règles), il suffit de créer sa classe d'API
     et d'ajouter son routeur dans ``_brancher_routes``.
@@ -58,12 +60,16 @@ class ApplicationAeroSafe:
         self._app.include_router(
             ApiAeronefs(DepotAeronefs(self._base)).routeur, dependencies=compte_connecte
         )
-        alertes = ApiAlertes(DepotAlertes(self._base))
+        depot_alertes = DepotAlertes(self._base)
+        alertes = ApiAlertes(depot_alertes)
         self._app.include_router(alertes.routeur_aeronef, dependencies=compte_connecte)
         superviseur = [Depends(connexion.garde_superviseur.verifier)]
         self._app.include_router(alertes.routeur, dependencies=superviseur)
         self._app.include_router(
             ApiRegles(DepotRegles(self._base)).routeur, dependencies=superviseur
+        )
+        self._app.include_router(
+            ApiIA(ServiceIA(self._base, depot_alertes)).routeur, dependencies=superviseur
         )
 
     def _brancher_interface(self) -> None:

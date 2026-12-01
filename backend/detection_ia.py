@@ -16,6 +16,7 @@ from sklearn.ensemble import IsolationForest
 from sqlalchemy import select
 
 from backend.bdd import BaseDeDonnees, ObservationTable
+from backend.rules.alerte import Alerte
 
 
 class DonneesInsuffisantesError(Exception):
@@ -39,6 +40,7 @@ class ObservationAnalysee:
     variation_cap: float
     silence: float
     age_position: float
+    au_sol: bool = False
 
     def caracteristiques(self) -> list[float]:
         """Renvoie les valeurs numériques données au modèle."""
@@ -141,6 +143,7 @@ class LecteurObservations:
                     variation_cap=variation_cap,
                     silence=self._secondes(ligne.last_contact, ligne.observed_at),
                     age_position=self._secondes(ligne.time_position, ligne.observed_at),
+                    au_sol=bool(ligne.on_ground),
                 )
             )
             precedente = ligne
@@ -199,6 +202,12 @@ class DetecteurAnomaliesIA:
         verdicts = self._modele.predict([o.caracteristiques() for o in observations])
         return [bool(verdict == -1) for verdict in verdicts]
 
+    @property
+    def seuil(self) -> float:
+        """Score au-delà duquel le modèle juge une observation atypique."""
+        self._verifier_entrainement()
+        return float(-self._modele.offset_)
+
     def _verifier_entrainement(self) -> None:
         """Refuse de prédire tant que le modèle n'a pas été entraîné."""
         if not self._entraine:
@@ -250,6 +259,8 @@ class ComparaisonReglesIA:
 class AnalyseIA:
     """Entraîne le modèle sur la base et compare ses résultats aux règles."""
 
+    CODE = "IA"
+
     def __init__(
         self, base: BaseDeDonnees, detecteur: DetecteurAnomaliesIA | None = None
     ) -> None:
@@ -289,6 +300,39 @@ class AnalyseIA:
             elif atypique:
                 bilan.ia_seule += 1
         return bilan
+
+    def alertes(self) -> list[Alerte]:
+        """Transforme en alertes les observations que le modèle juge atypiques.
+
+        Comme les règles, le modèle ne signale que les aéronefs en vol. L'alerte
+        porte le code « IA », le score d'anomalie comme valeur observée et le
+        seuil du modèle : elle s'enregistre et s'affiche comme les autres.
+
+        Returns:
+            Une alerte par observation atypique en vol, de gravité « warning ».
+        """
+        observations = self._preparer()
+        scores = self._detecteur.scores(observations)
+        verdicts = self._detecteur.anomalies(observations)
+        seuil = self._detecteur.seuil
+        alertes = []
+        for observation, score, atypique in zip(observations, scores, verdicts):
+            if not atypique or observation.au_sol:
+                continue
+            message = (
+                f"Vol atypique selon le modèle (score {score:.2f}, seuil {seuil:.2f})"
+            )
+            alertes.append(
+                Alerte(
+                    observation.icao24,
+                    self.CODE,
+                    observation.horodatage,
+                    round(score, 4),
+                    round(seuil, 4),
+                    message,
+                )
+            )
+        return alertes
 
     def plus_atypiques(
         self, nombre: int = 10

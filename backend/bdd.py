@@ -115,6 +115,20 @@ class AlerteTable(Base):
     )
 
 
+class AnalyseIaTable(Base):
+    """Table ``analyse_ia`` : le bilan de chaque analyse lancée par le superviseur."""
+
+    __tablename__ = "analyse_ia"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    date_heure: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    observations: Mapped[int] = mapped_column(Integer)
+    regles_et_ia: Mapped[int] = mapped_column(Integer)
+    regles_seules: Mapped[int] = mapped_column(Integer)
+    ia_seule: Mapped[int] = mapped_column(Integer)
+    alertes_creees: Mapped[int] = mapped_column(Integer)
+
+
 class RegleTable(Base):
     """Table ``rule`` : les réglages de chaque règle, choisis par le superviseur.
 
