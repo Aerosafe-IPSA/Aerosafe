@@ -66,7 +66,7 @@ def test_page_d_inscription_servie_et_branchee_sur_l_api(client):
     page = client.get("/app/inscription.html")
 
     assert page.status_code == 200
-    assert '<script src="api.js"></script>' in page.text
+    assert '<script src="api.js?v=1.1.0"></script>' in page.text
     assert "api.inscrire(" in page.text
     assert 'href="login.html"' in page.text
 
