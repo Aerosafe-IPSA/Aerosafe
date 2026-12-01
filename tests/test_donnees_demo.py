@@ -2,7 +2,7 @@
 
 from backend.bdd import BaseDeDonnees
 from collector.depot_positions import DepotPositions
-from collector.donnees_demo import charger, exporter
+from collector.donnees_demo import DonneesDemo
 from collector.modeles import Aeronef, EtatVol
 
 # Une ligne au format OpenSky (17 valeurs), avec un indicatif absent
@@ -41,10 +41,10 @@ def test_export_puis_chargement(tmp_path):
     depot.enregistrer([aeronef("39bd24", 1762680070)])
     fichier = tmp_path / "positions.csv"
 
-    assert exporter(source, fichier) == 3
+    assert DonneesDemo(source, fichier).exporter() == 3
 
     cible = BaseDeDonnees("sqlite://")
-    assert charger(cible, fichier) == 3
+    assert DonneesDemo(cible, fichier).charger() == 3
     assert DepotPositions(cible).nombre_observations("39bd24") == 2
 
 
@@ -52,9 +52,15 @@ def test_chargement_sans_doublon(tmp_path):
     source = BaseDeDonnees("sqlite://")
     DepotPositions(source).enregistrer([aeronef("39bd24", 1762680010)])
     fichier = tmp_path / "positions.csv"
-    exporter(source, fichier)
+    DonneesDemo(source, fichier).exporter()
 
-    cible = BaseDeDonnees("sqlite://")
-    charger(cible, fichier)
+    cible = DonneesDemo(BaseDeDonnees("sqlite://"), fichier)
+    cible.charger()
 
-    assert charger(cible, fichier) == 0
+    assert cible.charger() == 0
+
+
+def test_fichier_par_defaut():
+    donnees = DonneesDemo(BaseDeDonnees("sqlite://"))
+
+    assert donnees.chemin.as_posix() == "data/demo/positions.csv"

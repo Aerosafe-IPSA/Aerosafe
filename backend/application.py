@@ -35,7 +35,7 @@ class ApplicationAeroSafe:
     et d'ajouter son routeur dans ``_brancher_routes``.
     """
 
-    VERSION = "1.1.0"
+    VERSION = "1.2.0"
     DOSSIER_INTERFACE = Path(__file__).resolve().parent.parent / "frontend"
 
     def __init__(self, base: BaseDeDonnees | None = None) -> None:
