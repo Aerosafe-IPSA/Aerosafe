@@ -45,13 +45,20 @@ docker compose ps
 docker compose logs collector
 ```
 
-3. Créer un compte (le mot de passe est demandé ensuite, sans s'afficher) :
+3. Ouvrir http://localhost:8000/ (la documentation de l'API est sur http://localhost:8000/docs) et se connecter avec un compte de démonstration :
+
+| Adresse | Mot de passe | Rôle | Arrive sur |
+|---|---|---|---|
+| `superviseur@aerosafe.fr` | `Superviseur-2026` | superviseur | le tableau de bord |
+| `utilisateur@aerosafe.fr` | `Utilisateur-2026` | utilisateur | la recherche |
+
+Ces deux comptes sont créés au démarrage de l'API à partir du fichier `.env` (variables `COMPTES_DEMO` et `DEMO_…`, voir `.env.example`). Leurs mots de passe ne sont pas dans le code : pour les changer ou désactiver ces comptes, modifier `.env` avant le premier démarrage (`COMPTES_DEMO=non`).
+
+4. Pour d'autres comptes : la page **Créer un compte**, accessible depuis la page de connexion, crée un compte utilisateur. Un compte superviseur se crée en ligne de commande (le mot de passe est demandé ensuite, sans s'afficher) :
 
 ```bash
-docker compose exec api python -m backend.creer_compte superviseur@aerosafe.fr superviseur
+docker compose exec api python -m backend.creer_compte autre.superviseur@aerosafe.fr superviseur
 ```
-
-4. Ouvrir http://localhost:8000/ (la documentation de l'API est sur http://localhost:8000/docs).
 
 Pour tout arrêter : `docker compose down` (les données sont conservées).
 ## Lancer la collecte et l'API

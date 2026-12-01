@@ -11,9 +11,10 @@ API REST (FastAPI) et accès à la base PostgreSQL. Tout le code est organisé e
 | `security.py` | `ServiceAuthentification` | Hachage bcrypt des mots de passe et jetons JWT |
 | `utilisateur.py` | `Utilisateur` | Compte et rôle (classe du diagramme de classes) |
 | `depot_utilisateurs.py` | `DepotUtilisateurs` | Lecture et création des comptes (table `app_user`) |
-| `schemas.py` | `LoginRequest`, `TokenResponse`, `UtilisateurInfo` | Format des échanges de connexion |
+| `schemas.py` | `LoginRequest`, `InscriptionRequest`, `TokenResponse`, `UtilisateurInfo` | Format des échanges de connexion et d'inscription |
 | `api_connexion.py` | `ApiConnexion`, `GardeAcces` | Routes `/login`, `/me`, `/superviseur` et contrôle d'accès |
 | `creer_compte.py` | `CreateurCompte` | Création d'un compte en ligne de commande |
+| `comptes_demo.py` | `ComptesDemo` | Crée au démarrage les deux comptes de démonstration décrits dans `.env` |
 | `rules/` | `Regle`, `R1DelaiContact` à `R5ChangementCap`, `MoteurRegles`, `Alerte` | Règles de détection R1 à R5 et moteur qui les applique à un aéronef |
 | `depot_alertes.py` | `DepotAlertes` | Enregistre les alertes sans doublon, les relit et calcule les chiffres du tableau de bord |
 | `schemas_alertes.py` | `AlerteVue`, `Statistiques` | Format des réponses de l'API pour les alertes |
@@ -52,7 +53,7 @@ Le statut vaut « Au sol », « Contact perdu » (aucun message depuis plus de 5
 
 ## Connexion et rôles
 
-Toutes les routes, sauf `POST /login`, exigent un jeton (exigence BNF-03).
+Toutes les routes, sauf `POST /login` et `POST /register`, exigent un jeton (exigence BNF-03).
 
 1. Ajouter `JWT_SECRET` dans `.env` (voir `.env.example`).
 2. Créer un compte ; le mot de passe est demandé sans s'afficher :
@@ -67,6 +68,7 @@ python -m backend.creer_compte utilisateur@aerosafe.fr
 
 | Route | Accès | Réponse |
 |---|---|---|
+| `POST /register` | tout le monde | Crée un compte **utilisateur** (jamais superviseur) ; mot de passe de 8 caractères au moins ; 409 si l'adresse est déjà prise |
 | `POST /login` | tout le monde | Jeton JWT ; 401 si l'adresse ou le mot de passe est faux, sans préciser lequel |
 | `GET /me` | compte connecté | Adresse et rôle du compte |
 | `GET /superviseur` | superviseur | 403 pour un simple utilisateur |
@@ -74,6 +76,8 @@ python -m backend.creer_compte utilisateur@aerosafe.fr
 | `GET /alerts`, `GET /stats` | superviseur | Données du tableau de bord ; 403 pour un simple utilisateur |
 
 Les mots de passe sont hachés avec bcrypt et ne sont jamais stockés ni renvoyés en clair.
+
+**Comptes de démonstration.** Avec `COMPTES_DEMO=oui` dans `.env`, l'API crée au démarrage un compte superviseur et un compte utilisateur (variables `DEMO_SUPERVISEUR_…` et `DEMO_UTILISATEUR_…`, valeurs d'exemple dans `.env.example`). Un compte déjà présent n'est jamais modifié. Hors démonstration, mettre `COMPTES_DEMO=non`.
 
 ## Ajouter des routes
 
