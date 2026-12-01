@@ -6,7 +6,6 @@ from pathlib import Path
 
 from fastapi import Depends, FastAPI
 from fastapi.responses import RedirectResponse
-from fastapi.staticfiles import StaticFiles
 
 from backend.api_aeronefs import ApiAeronefs
 from backend.api_alertes import ApiAlertes
@@ -16,6 +15,7 @@ from backend.comptes_demo import ComptesDemo
 from backend.depot_aeronefs import DepotAeronefs
 from backend.depot_alertes import DepotAlertes
 from backend.depot_utilisateurs import DepotUtilisateurs
+from backend.pages_interface import PagesInterface
 
 
 class ApplicationAeroSafe:
@@ -72,7 +72,7 @@ class ApplicationAeroSafe:
         if self.DOSSIER_INTERFACE.is_dir():
             self._app.mount(
                 "/app",
-                StaticFiles(directory=self.DOSSIER_INTERFACE, html=True),
+                PagesInterface(directory=self.DOSSIER_INTERFACE, html=True),
                 name="interface",
             )
         self._app.add_api_route(
