@@ -5,8 +5,10 @@ from __future__ import annotations
 from fastapi import FastAPI
 
 from backend.api_aeronefs import ApiAeronefs
+from backend.api_regles import ApiRegles
 from backend.bdd import BaseDeDonnees
 from backend.depot_aeronefs import DepotAeronefs
+from backend.depot_regles import DepotRegles
 
 
 class ApplicationAeroSafe:
@@ -35,6 +37,7 @@ class ApplicationAeroSafe:
     def _brancher_routes(self) -> None:
         """Ajoute à l'application les routes de chaque domaine."""
         self._app.include_router(ApiAeronefs(DepotAeronefs(self._base)).routeur)
+        self._app.include_router(ApiRegles(DepotRegles(self._base)).routeur)
 
     @property
     def app(self) -> FastAPI:

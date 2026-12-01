@@ -92,6 +92,16 @@ class AlerteTable(Base):
     gravite: Mapped[str] = mapped_column(String(16), default="warning")
 
 
+class ConfigRegleTable(Base):
+    """Table ``config_regle`` : seuil configurable pour chaque règle."""
+
+    __tablename__ = "config_regle"
+
+    nom_regle: Mapped[str] = mapped_column(String(8), primary_key=True)
+    seuil: Mapped[float] = mapped_column(Float)
+    gravite: Mapped[str] = mapped_column(String(16), default="warning")
+
+
 class BaseDeDonnees:
     """Connexion à la base AeroSafe : PostgreSQL en production, SQLite pour les tests."""
 
