@@ -2,6 +2,31 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Une version par sprint ayant livré du code.
 
+## [v1.0.0] — 1er décembre 2026 — Sprints 6 et 7
+
+Version rendue le 1er décembre : l'application collecte, détecte, enregistre et affiche, et démarre avec `docker compose up`.
+
+### Ajouté
+- Connexion par jeton JWT avec deux rôles, utilisateur et superviseur (`POST /login`, `GET /me`) ; mots de passe hachés avec bcrypt ; création d'un compte par `python -m backend.creer_compte`.
+- Règles R3 (variation d'altitude), R4 (variation de vitesse) et R5 (changement de cap). Chaque règle renvoie une `Alerte` qui explique son déclenchement : valeur observée, seuil et message.
+- Enregistrement des alertes pendant la collecte (table `alert`, classe `DepotAlertes`), sans doublon : la même règle ne signale pas le même aéronef deux fois en dix minutes.
+- `python -m collector.rejeu` : applique les règles aux positions déjà en base.
+- Routes `GET /alerts` et `GET /stats` (superviseur), `GET /aircraft/{icao24}/alerts` ; `GET /aircraft` renvoie la dernière position connue.
+- Interface servie par l'API sous `/app`, avec la classe JavaScript `ClientApi` : pages de connexion, de recherche, fiche d'un avion (trajet sur une carte, courbes d'altitude, de vitesse et de cap, alertes) et dashboard du superviseur.
+- Données de secours pour la démonstration : `python -m collector.donnees_demo charger` (environ 3 heures de positions réelles).
+- `docker compose up` démarre la base, l'API et la collecte (`Dockerfile`, services `api` et `collector`).
+- Bonus : détection d'anomalies par Isolation Forest et comparaison avec les règles (`python -m backend.detection_ia`).
+
+### Modifié
+- Toutes les routes de données exigent un jeton ; seule `POST /login` est publique.
+- Les règles R1 et R2 comparent à l'heure de l'observation et non plus à l'heure courante ; une valeur absente ne déclenche plus d'alerte.
+- Les pages de connexion et de recherche lisent l'API : plus aucun mot de passe ni donnée d'exemple dans les pages.
+
+### Limites connues
+- Stories non livrées : seuils modifiables depuis l'interface (#29), filtrage et traitement des alertes (#30), documentation du code en ligne (#32), niveau de gravité des alertes (#36).
+- Les règles ne distinguent pas les aéronefs au sol : le roulage déclenche des alertes R4 et R5.
+- Une alerte reste au statut « en cours » : sa clôture fait partie de #30.
+
 ## [v0.4.0] — 23 novembre 2026 — Sprints 4 et 5
 
 ### Ajouté
