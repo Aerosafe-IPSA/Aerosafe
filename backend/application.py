@@ -12,6 +12,7 @@ from backend.api_aeronefs import ApiAeronefs
 from backend.api_alertes import ApiAlertes
 from backend.api_connexion import ApiConnexion
 from backend.bdd import BaseDeDonnees
+from backend.comptes_demo import ComptesDemo
 from backend.depot_aeronefs import DepotAeronefs
 from backend.depot_alertes import DepotAlertes
 from backend.depot_utilisateurs import DepotUtilisateurs
@@ -20,14 +21,14 @@ from backend.depot_utilisateurs import DepotUtilisateurs
 class ApplicationAeroSafe:
     """Crée l'application FastAPI et y branche les routes de chaque domaine.
 
-    Toutes les routes de données, sauf ``/login``, exigent un jeton valide
+    Toutes les routes, sauf ``/login`` et ``/register``, exigent un jeton valide
     (exigence BNF-03) ; ``/alerts`` et ``/stats`` sont réservées au superviseur.
     Les pages de l'interface sont servies sous ``/app``.
     Pour ajouter un domaine (alertes, règles), il suffit de créer sa classe d'API
     et d'ajouter son routeur dans ``_brancher_routes``.
     """
 
-    VERSION = "1.0.0"
+    VERSION = "1.1.0"
     DOSSIER_INTERFACE = Path(__file__).resolve().parent.parent / "frontend"
 
     def __init__(self, base: BaseDeDonnees | None = None) -> None:
@@ -42,6 +43,7 @@ class ApplicationAeroSafe:
             description="Surveillance et analyse des données aéronautiques OpenSky.",
             version=self.VERSION,
         )
+        ComptesDemo(DepotUtilisateurs(self._base)).creer()
         self._brancher_routes()
         self._brancher_interface()
 

@@ -8,8 +8,13 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jwt import PyJWTError
 
-from backend.depot_utilisateurs import DepotUtilisateurs
-from backend.schemas import LoginRequest, TokenResponse, UtilisateurInfo
+from backend.depot_utilisateurs import CompteExistantError, DepotUtilisateurs
+from backend.schemas import (
+    InscriptionRequest,
+    LoginRequest,
+    TokenResponse,
+    UtilisateurInfo,
+)
 from backend.security import ServiceAuthentification
 from backend.utilisateur import Utilisateur
 
@@ -64,7 +69,7 @@ class GardeAcces:
 
 
 class ApiConnexion:
-    """Expose la connexion (``/login``) et les routes qui dépendent du compte connecté."""
+    """Expose l'inscription, la connexion et les routes liées au compte connecté."""
 
     def __init__(self, depot: DepotUtilisateurs) -> None:
         """Déclare les routes.
@@ -82,6 +87,14 @@ class ApiConnexion:
             methods=["POST"],
             response_model=TokenResponse,
             summary="Se connecter et recevoir un jeton",
+        )
+        self._routeur.add_api_route(
+            "/register",
+            self.inscrire,
+            methods=["POST"],
+            response_model=UtilisateurInfo,
+            status_code=status.HTTP_201_CREATED,
+            summary="Créer un compte utilisateur",
         )
         self._routeur.add_api_route(
             "/me",
@@ -130,6 +143,24 @@ class ApiConnexion:
             )
         jeton = ServiceAuthentification.creer_token(utilisateur.email, utilisateur.role)
         return TokenResponse(access_token=jeton)
+
+    def inscrire(self, donnees: InscriptionRequest) -> UtilisateurInfo:
+        """Crée un compte au rôle utilisateur.
+
+        Le rôle superviseur ne s'obtient jamais par l'inscription : il est donné
+        par l'équipe, avec ``python -m backend.creer_compte``.
+
+        Raises:
+            HTTPException: 409 si un compte utilise déjà cette adresse.
+        """
+        try:
+            compte = self._depot.creer(donnees.email, donnees.mot_de_passe)
+        except CompteExistantError as erreur:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Un compte existe déjà pour cette adresse",
+            ) from erreur
+        return UtilisateurInfo(email=compte.email, role=compte.role)
 
     def moi(self, request: Request) -> UtilisateurInfo:
         """Retourne les informations de l'utilisateur actuellement connecté."""

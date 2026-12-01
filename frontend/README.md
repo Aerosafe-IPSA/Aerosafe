@@ -9,6 +9,7 @@ Les pages sont servies par l'API, sous `/app`. Une fois l'API lancée (`uvicorn 
 | Page | Accès | Données demandées à l'API |
 |---|---|---|
 | `login.html` | tout le monde | `POST /login` ; un superviseur arrive sur le dashboard, un utilisateur sur la recherche |
+| `inscription.html` | tout le monde | `POST /register` : crée un compte utilisateur, puis le connecte |
 | `recherche.html` | compte connecté | `GET /aircraft?q=` à chaque frappe ; le code d'un avion mène à sa fiche |
 | `fiche-avion.html?icao24=39bd24` | compte connecté | Fiche, trajet et alertes de l'avion ; `?demo` affiche un vol fictif sans appeler l'API |
 | `dashboard.html` | superviseur | `GET /stats`, `GET /alerts` et `GET /aircraft`, rechargés chaque minute |
@@ -35,9 +36,12 @@ afficher();
 
 | Méthode | Rôle |
 |---|---|
+| `inscrire(email, motDePasse)` | Crée un compte utilisateur ; renvoie `null` si c'est fait, sinon le message à afficher |
 | `connecter(email, motDePasse)` | Connecte la personne ; renvoie son compte (`email`, `role`) ou `null` si les identifiants sont faux |
 | `exigerConnexion(role)` | À appeler au chargement d'une page protégée ; renvoie vers la connexion sans jeton valide |
 | `appeler(chemin)` | Appelle une route de l'API ; renvoie `null` si la ressource n'existe pas |
 | `deconnecter()` | Oublie le jeton et revient à la connexion |
+
+Les pages de connexion et d'inscription partagent la feuille de style `connexion.css`.
 
 Aucun mot de passe ne doit figurer dans une page : la vérification se fait côté serveur, par `POST /login`.

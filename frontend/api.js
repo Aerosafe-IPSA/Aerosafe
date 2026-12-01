@@ -33,6 +33,28 @@ class ClientApi {
     return this.appeler("/me");
   }
 
+  /**
+   * Crée un compte utilisateur.
+   * Renvoie null si le compte est créé, sinon le message à afficher.
+   */
+  async inscrire(email, motDePasse) {
+    const reponse = await fetch("/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email, mot_de_passe: motDePasse }),
+    });
+    if (reponse.status === 201) {
+      return null;
+    }
+    if (reponse.status === 409) {
+      return "Un compte existe déjà pour cette adresse.";
+    }
+    if (reponse.status === 422) {
+      return "Adresse e-mail invalide, ou mot de passe de moins de 8 caractères.";
+    }
+    return "Le compte n'a pas pu être créé. Réessayez dans un instant.";
+  }
+
   /** Oublie le jeton et revient à la page de connexion. */
   deconnecter() {
     sessionStorage.removeItem(this.cleJeton);

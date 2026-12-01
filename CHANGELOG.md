@@ -2,6 +2,15 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Une version par sprint ayant livré du code.
 
+## [v1.1.0] — 1er décembre 2026
+
+### Ajouté
+- Page de création de compte (`inscription.html`) et route `POST /register` : le compte créé a toujours le rôle utilisateur, avec un mot de passe de 8 caractères au moins.
+- Comptes de démonstration (un superviseur, un utilisateur) créés au démarrage de l'API à partir du fichier `.env` (classe `ComptesDemo`) ; aucun mot de passe dans le code.
+
+### Modifié
+- Nouvelle page de connexion, avec une feuille de style commune à la connexion et à l'inscription (`connexion.css`).
+
 ## [v1.0.0] — 1er décembre 2026 — Sprints 6 et 7
 
 Version rendue le 1er décembre : l'application collecte, détecte, enregistre et affiche, et démarre avec `docker compose up`.

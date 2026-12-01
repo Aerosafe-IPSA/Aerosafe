@@ -1,0 +1,284 @@
+/*
+ * Pages de connexion et de création de compte.
+ * À gauche, le panneau AeroSafe et sa trajectoire ; à droite, le formulaire.
+ */
+
+:root{
+    --nuit:#0b2545;
+    --bleu:#0078d4;
+    --bleu-fonce:#005ea6;
+    --ciel:#eef4fa;
+    --encre:#17212e;
+    --gris:#5a6878;
+    --trait:#cdd7e2;
+    --alerte:#c0342b;
+}
+
+*{
+    box-sizing:border-box;
+}
+
+html, body{
+    height:100%;
+    margin:0;
+}
+
+body{
+    display:grid;
+    grid-template-columns:minmax(320px, 5fr) 7fr;
+    font-family:"Avenir Next", "Segoe UI", Frutiger, "Helvetica Neue", Arial, sans-serif;
+    color:var(--encre);
+    background:var(--ciel);
+}
+
+/* ---------- Panneau AeroSafe ---------- */
+
+.panneau{
+    position:relative;
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+    justify-content:flex-end;
+    padding:48px;
+    background:var(--nuit);
+    color:white;
+}
+
+.panneau svg{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+}
+
+.panneau .cercles circle{
+    fill:none;
+    stroke:white;
+    stroke-opacity:0.08;
+}
+
+.panneau .trajet{
+    fill:none;
+    stroke:#7fb8ee;
+    stroke-width:2.5;
+    stroke-linecap:round;
+    stroke-dasharray:1;
+    stroke-dashoffset:1;
+    animation:tracer 1.8s ease-out 0.2s forwards;
+}
+
+.panneau .releve{
+    fill:var(--nuit);
+    stroke:#7fb8ee;
+    stroke-width:2;
+}
+
+.panneau .anomalie{
+    fill:var(--alerte);
+    stroke:white;
+    stroke-width:2;
+}
+
+.panneau .onde{
+    fill:none;
+    stroke:var(--alerte);
+    stroke-width:2;
+    opacity:0;
+    transform-origin:232px 262px;
+    animation:onde 1.6s ease-out 1.9s 2;
+}
+
+@keyframes tracer{
+    to{ stroke-dashoffset:0; }
+}
+
+@keyframes onde{
+    from{ opacity:0.9; transform:scale(1); }
+    to{ opacity:0; transform:scale(4); }
+}
+
+/* Un voile sous le texte, pour qu'il reste lisible par-dessus la trajectoire */
+.panneau::after{
+    content:"";
+    position:absolute;
+    inset:auto 0 0 0;
+    height:55%;
+    background:linear-gradient(to top, var(--nuit) 48%, rgba(11, 37, 69, 0));
+}
+
+.panneau .texte{
+    position:relative;
+    z-index:1;
+    max-width:22em;
+}
+
+.panneau .nom{
+    margin:0 0 12px;
+    font-size:44px;
+    line-height:1;
+    font-weight:700;
+    letter-spacing:-0.02em;
+}
+
+.panneau .phrase{
+    margin:0;
+    font-size:18px;
+    line-height:1.45;
+    color:#d5e3f1;
+}
+
+.panneau .source{
+    margin:28px 0 0;
+    font-size:13px;
+    color:#9db4cb;
+}
+
+/* ---------- Formulaire ---------- */
+
+.formulaire{
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    padding:48px clamp(24px, 9vw, 120px);
+}
+
+.formulaire form{
+    width:100%;
+    max-width:380px;
+}
+
+.formulaire h1{
+    margin:0 0 8px;
+    font-size:32px;
+    line-height:1.15;
+    letter-spacing:-0.01em;
+}
+
+.formulaire .intro{
+    margin:0 0 32px;
+    font-size:16px;
+    line-height:1.5;
+    color:var(--gris);
+}
+
+.formulaire label{
+    display:block;
+    margin:20px 0 6px;
+    font-size:15px;
+    font-weight:600;
+}
+
+.formulaire .aide{
+    font-weight:400;
+    color:var(--gris);
+}
+
+.formulaire input{
+    width:100%;
+    padding:13px 14px;
+    font:inherit;
+    font-size:16px;
+    color:var(--encre);
+    background:white;
+    border:1px solid var(--trait);
+    border-radius:6px;
+}
+
+.formulaire input:focus-visible,
+.formulaire button:focus-visible,
+.formulaire a:focus-visible{
+    outline:3px solid rgba(0, 120, 212, 0.35);
+    outline-offset:2px;
+    border-color:var(--bleu);
+}
+
+.formulaire button{
+    width:100%;
+    margin-top:28px;
+    padding:14px;
+    font:inherit;
+    font-size:16px;
+    font-weight:600;
+    color:white;
+    background:var(--bleu);
+    border:none;
+    border-radius:6px;
+    cursor:pointer;
+}
+
+.formulaire button:hover{
+    background:var(--bleu-fonce);
+}
+
+#error{
+    margin:16px 0 0;
+    padding:10px 12px;
+    font-size:15px;
+    line-height:1.4;
+    color:var(--alerte);
+    background:#fbeae8;
+    border-left:3px solid var(--alerte);
+    border-radius:0 6px 6px 0;
+}
+
+#error:empty{
+    display:none;
+}
+
+.formulaire .autre{
+    margin:28px 0 0;
+    font-size:15px;
+    color:var(--gris);
+}
+
+.formulaire a{
+    color:var(--bleu);
+    font-weight:600;
+}
+
+/* ---------- Petits écrans : le panneau devient un bandeau ---------- */
+
+@media (max-width:760px){
+    body{
+        grid-template-columns:1fr;
+        grid-template-rows:auto 1fr;
+    }
+
+    .panneau{
+        padding:28px 24px;
+    }
+
+    .panneau::after{
+        inset:0;
+        height:auto;
+        background:linear-gradient(to right, var(--nuit) 58%, rgba(11, 37, 69, 0));
+    }
+
+    .panneau .nom{
+        font-size:32px;
+    }
+
+    .panneau .phrase{
+        font-size:16px;
+    }
+
+    .panneau .source{
+        display:none;
+    }
+
+    .formulaire{
+        justify-content:flex-start;
+        padding:32px 24px;
+    }
+}
+
+@media (prefers-reduced-motion:reduce){
+    .panneau .trajet{
+        animation:none;
+        stroke-dashoffset:0;
+    }
+
+    .panneau .onde{
+        animation:none;
+    }
+}
