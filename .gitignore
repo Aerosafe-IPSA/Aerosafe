@@ -17,3 +17,6 @@ htmlcov/
 
 # Lots de migration (fichiers de travail, pas du code source)
 pour-ryan-18/
+
+# Documentation générée par pdoc
+site/

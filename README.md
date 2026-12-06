@@ -93,3 +93,16 @@ pytest
 
 - À chaque pull request, l'intégration continue lance ruff et pytest. Les tests doivent passer pour fusionner dans `main`.
 - http://localhost:8000/health répond sans connexion : 200 quand l'application et sa base répondent, 503 sinon. Docker s'en sert pour savoir si le service `api` est prêt.
+
+## Documentation du code
+
+La documentation de `backend` et de `collector` est générée avec [pdoc](https://pdoc.dev/) à partir des docstrings, puis publiée sur GitHub Pages à chaque fusion dans `main` : https://aerosafe-ipsa.github.io/Aerosafe/
+
+Pour la générer chez soi :
+
+```bash
+pip install pdoc
+python -m pdoc backend collector -o site
+```
+
+Le dossier `site/` n'est pas versionné.
