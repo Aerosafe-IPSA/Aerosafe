@@ -35,6 +35,9 @@ jobs:
 
       - name: Générer la documentation (pdoc)
         run: python -m pdoc backend collector -o site
+        env:
+          DATABASE_URL: sqlite://
+          JWT_SECRET: documentation-seulement-0123456789abcdef
 
       - uses: actions/upload-pages-artifact@v3
         with:
